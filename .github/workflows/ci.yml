@@ -119,14 +119,33 @@ jobs:
         with:
           name: fransfer-windows
           path: artifacts/windows
-      - name: Create GitHub release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
         run: |
-          gh release create "${{ github.ref_name }}" \
-            artifacts/linux/*.deb \
-            artifacts/linux/*.AppImage \
-            artifacts/windows/*.exe \
-            artifacts/windows/*.msi \
-            --title "Fransfer ${{ github.ref_name }}" \
-            --generate-notes
+          for f in \
+            artifacts/linux/deb/*.deb \
+            artifacts/linux/appimage/*.AppImage \
+            artifacts/windows/nsis/*.exe \
+            artifacts/windows/msi/*.msi; do
+            [ -e "$f" ] || { echo "missing $f"; exit 1; }
+          done
+          find artifacts -type f -name 'Transfer_*' \
+            -exec bash -c 'mv "$1" "$(dirname "$1")/Fransfer_$(basename "$1" | sed "s/^Transfer_//")"' _ {} \;
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              artifacts/linux/deb/*.deb \
+              artifacts/linux/appimage/*.AppImage \
+              artifacts/windows/nsis/*.exe \
+              artifacts/windows/msi/*.msi \
+              --clobber
+          else
+            gh release create "$TAG" \
+              artifacts/linux/deb/*.deb \
+              artifacts/linux/appimage/*.AppImage \
+              artifacts/windows/nsis/*.exe \
+              artifacts/windows/msi/*.msi \
+              --title "Fransfer $TAG" \
+              --generate-notes
+          fi
