@@ -478,3 +478,111 @@ async fn explicit_ftps_control_and_data_tls() {
         .expect("ftps test timed out");
     manager.stop_all().await;
 }
+
+#[tokio::test]
+async fn sftp_public_key_authentication() {
+    use russh::keys::PrivateKeyWithHashAlg;
+    use russh_sftp::client::SftpSession;
+
+    let temp = tempfile::tempdir().expect("temp dir");
+    let share = temp.path().join("share");
+    std::fs::create_dir_all(&share).expect("share dir");
+    std::fs::write(share.join("keyed.txt"), b"key auth\n").expect("seed file");
+
+    let data_dir = temp.path().to_path_buf();
+    let store = ConfigStore::open(data_dir.join("test.db")).expect("store");
+    let server = ServerConfig {
+        id: "srv-key".to_string(),
+        name: "Test key auth".to_string(),
+        protocol: Protocol::Sftp,
+        bind_address: "127.0.0.1".to_string(),
+        port: 2241,
+        passive_port_start: None,
+        passive_port_end: None,
+        implicit_tls: false,
+        tls_cert_path: None,
+        tls_key_path: None,
+        ssh_host_key_path: None,
+        max_connections: 10,
+        allowed_ips: vec![],
+        auto_start: false,
+        created_at: fransfer_core::models::now_ms(),
+    };
+    store.insert_server(&server).expect("insert server");
+
+    let mut rng = russh::keys::ssh_key::rand_core::UnwrapErr(getrandom::SysRng);
+    let private = russh::keys::PrivateKey::random(&mut rng, russh::keys::Algorithm::Ed25519)
+        .expect("generate key");
+    let public = private
+        .public_key()
+        .to_openssh()
+        .expect("encode public key");
+
+    let user = UserConfig {
+        id: "usr-key".to_string(),
+        username: "tester".to_string(),
+        password_hash: None,
+        ssh_public_keys: vec![public],
+        permissions: Permission::all().bits(),
+        enabled: true,
+        server_ids: vec!["srv-key".to_string()],
+        created_at: fransfer_core::models::now_ms(),
+    };
+    store.insert_user(&user).expect("insert user");
+    let folder = FolderMapping {
+        id: "fld-key".to_string(),
+        user_id: "usr-key".to_string(),
+        virtual_path: "/".to_string(),
+        physical_path: share.to_string_lossy().to_string(),
+        permissions: Permission::all().bits(),
+        created_at: fransfer_core::models::now_ms(),
+    };
+    store.insert_folder(&folder).expect("insert folder");
+
+    let metrics = Metrics::new(store.clone());
+    let manager = ServerManager::new(store.clone(), metrics, data_dir);
+    manager.start(server.clone()).await.expect("server starts");
+
+    let test = async {
+        let config = Arc::new(russh::client::Config::default());
+        let mut session = russh::client::connect(config, ("127.0.0.1", 2241), SftpClient)
+            .await
+            .expect("ssh connect");
+        let key = PrivateKeyWithHashAlg::new(Arc::new(private), None);
+        assert!(session
+            .authenticate_publickey("tester", key)
+            .await
+            .expect("public key auth")
+            .success());
+
+        let channel = session.channel_open_session().await.expect("channel");
+        channel
+            .request_subsystem(true, "sftp")
+            .await
+            .expect("subsystem");
+        let sftp = SftpSession::new(channel.into_stream())
+            .await
+            .expect("sftp session");
+        assert_eq!(sftp.canonicalize(".").await.expect("canonicalize"), "/");
+        let names: Vec<String> = sftp
+            .read_dir("/")
+            .await
+            .expect("read dir")
+            .map(|entry| entry.file_name())
+            .collect();
+        assert!(
+            names.iter().any(|name| name == "keyed.txt"),
+            "entries: {names:?}"
+        );
+
+        session
+            .disconnect(russh::Disconnect::ByApplication, "done", "")
+            .await
+            .ok();
+    };
+
+    tokio::time::timeout(Duration::from_secs(30), test)
+        .await
+        .expect("sftp key test timed out");
+    manager.stop_all().await;
+}

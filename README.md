@@ -163,6 +163,37 @@ systemctl --user daemon-reload
 systemctl --user enable --now fransfer.service
 ```
 
+### System-wide service (optional)
+
+The desktop app installs a **user** service, which is enough for personal servers and needs no
+administrator rights. If you need a machine-wide service, install the same unit manually with
+`User=` and `Group=` set to the account that owns the shares:
+
+```ini
+[Unit]
+Description=Fransfer file servers
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=youruser
+Group=youruser
+Environment=HOME=/home/youruser
+ExecStart=/usr/local/bin/fransfer-server --data-dir /home/youruser/.local/share/fransfer
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo cp fransfer.service /etc/systemd/system/fransfer.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now fransfer.service
+```
+
 On Windows, the same settings page uses the current user's startup mechanism (no administrator
 rights required). The app also accepts `--hidden` to start minimized to the tray.
 

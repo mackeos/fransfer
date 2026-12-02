@@ -150,6 +150,7 @@ There are three distinct levels:
 | Window hidden | Tauri close/minimize interception | Servers keep running in the desktop process |
 | Launch at login | `tauri-plugin-autostart` (XDG autostart on Linux, user startup on Windows) | App starts hidden; servers with auto-start start |
 | systemd user service | `fransfer-server` or `fransfer --headless` | Servers keep running without the desktop process |
+| systemd system service (manual) | Same binary with `User=`/`Group=` | Optional machine-wide service, documented in the README |
 
 The systemd adapter is Linux-only and guarded by runtime checks. It writes
 `~/.config/systemd/user/fransfer.service`, runs `daemon-reload`, then `enable --now`. No root
