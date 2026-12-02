@@ -1,0 +1,26 @@
+[package]
+name = "fransfer"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Minimalist FTP, FTPS and SFTP server manager for the desktop"
+
+[lib]
+name = "fransfer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+fransfer-core = { path = "../server-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
