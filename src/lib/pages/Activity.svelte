@@ -88,7 +88,7 @@
     {/snippet}
   </PageHeader>
 
-  <div class="mt-7 grid grid-cols-2 divide-x divide-white/[0.06] rounded-2xl border border-white/[0.06] bg-white/[0.02] py-5 sm:grid-cols-4">
+  <div class="mt-7 grid grid-cols-2 gap-y-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] py-5 md:grid-cols-4 md:gap-y-0 md:divide-x md:divide-white/[0.06]">
     <div class="px-6">
       <div class="text-[10px] uppercase tracking-[0.12em] text-mist-600">Uploaded</div>
       <div class="mt-1.5 text-[17px] font-medium text-mist-100 tabular">

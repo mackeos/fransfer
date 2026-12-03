@@ -14,10 +14,13 @@
     "core:window:allow-set-focus",
     "core:window:allow-unminimize",
     "core:window:allow-is-maximized",
+    "core:window:allow-is-fullscreen",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:event:allow-emit",
     "dialog:allow-open",
+    "opener:allow-open-url",
+    "opener:allow-default-urls",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled"

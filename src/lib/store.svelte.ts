@@ -35,6 +35,8 @@ class AppStore {
   overview = $state<Overview | null>(null);
   route = $state<Route>({ name: 'servers' });
   loaded = $state(false);
+  maximized = $state(false);
+  version = $state('');
   readonly isTauri = isTauri;
 
   async init() {
@@ -44,6 +46,7 @@ class AppStore {
         this.refreshUsers(),
         this.refreshFolders(),
         this.refreshSettings(),
+        this.refreshVersion(),
       ]);
       await this.refreshOverview();
     } catch (error) {
@@ -68,6 +71,10 @@ class AppStore {
     this.settings = await api.getSettings();
     this.applyAccent();
     this.applyTransparency();
+  }
+
+  async refreshVersion() {
+    this.version = await api.getVersion();
   }
 
   async refreshOverview() {

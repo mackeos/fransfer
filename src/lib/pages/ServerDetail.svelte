@@ -283,7 +283,7 @@
       All servers
     </button>
 
-    <div class="flex items-start justify-between gap-6">
+    <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div class="flex min-w-0 items-start gap-3.5">
         <div class="mt-1.5 flex-none"><StatusDot state={server.state} /></div>
         <div class="min-w-0">
@@ -372,10 +372,10 @@
       </div>
     </div>
 
-    <div class="mt-7 flex items-center gap-6 border-b border-white/[0.06]">
+    <div class="tab-scroll mt-7 flex items-center gap-5 overflow-x-auto border-b border-white/[0.06]">
       {#each tabs as item (item.id)}
         <button
-          class="relative pb-3 text-[12.5px] transition-colors {tab === item.id
+          class="relative shrink-0 whitespace-nowrap pb-3 text-[12.5px] transition-colors {tab === item.id
             ? 'text-mist-100'
             : 'text-mist-500 hover:text-mist-300'}"
           onclick={() => (tab = item.id)}
@@ -391,7 +391,7 @@
     {#key tab}
       <div class="rise">
         {#if tab === 'overview'}
-          <div class="mt-6 grid grid-cols-2 divide-x divide-white/[0.06] rounded-2xl border border-white/[0.06] bg-white/[0.02] py-5 sm:grid-cols-4">
+          <div class="mt-6 grid grid-cols-2 gap-y-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] py-5 md:grid-cols-4 md:gap-y-0 md:divide-x md:divide-white/[0.06]">
             <div class="px-6">
               <div class="text-[10px] uppercase tracking-[0.12em] text-mist-600">Status</div>
               <div class="mt-1.5 text-[17px] font-medium text-mist-100">{status.label}</div>

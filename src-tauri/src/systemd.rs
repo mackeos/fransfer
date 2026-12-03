@@ -16,15 +16,21 @@ fn dirs_config_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(".config"))
 }
 
-fn server_binary() -> PathBuf {
+fn server_command() -> (PathBuf, Vec<String>) {
+    // AppImages expose the real image path through APPIMAGE. Running the image
+    // with --headless keeps the service working after the mount point is gone.
+    if let Some(appimage) = std::env::var_os("APPIMAGE") {
+        return (PathBuf::from(appimage), vec!["--headless".to_string()]);
+    }
+
     let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("fransfer"));
     if let Some(directory) = exe.parent() {
         let candidate = directory.join("fransfer-server");
         if candidate.exists() {
-            return candidate;
+            return (candidate, Vec::new());
         }
     }
-    exe
+    (exe, vec!["--headless".to_string()])
 }
 
 fn systemctl_available() -> bool {
@@ -63,13 +69,18 @@ pub fn install(data_dir: &Path) -> Result<String, String> {
     }
     let unit_dir = unit_path().parent().unwrap().to_path_buf();
     std::fs::create_dir_all(&unit_dir).map_err(|e| e.to_string())?;
-    let binary = server_binary();
-    let mut args = String::from("--data-dir");
-    args.push_str(&format!(" {}", quote(&data_dir.to_string_lossy())));
+    let (binary, mut args) = server_command();
+    args.push("--data-dir".to_string());
+    args.push(data_dir.to_string_lossy().to_string());
+    let quoted = args
+        .iter()
+        .map(|arg| quote(arg))
+        .collect::<Vec<_>>()
+        .join(" ");
     let unit = format!(
         "[Unit]\nDescription=Fransfer file servers\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=simple\nExecStart={} {}\nRestart=on-failure\nRestartSec=3\n\n[Install]\nWantedBy=default.target\n",
         quote(&binary.to_string_lossy()),
-        args
+        quoted
     );
     let path = unit_path();
     std::fs::write(&path, unit).map_err(|e| e.to_string())?;

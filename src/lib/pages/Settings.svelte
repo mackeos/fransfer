@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api } from '../api';
+  import { api, openExternal } from '../api';
   import { app } from '../store.svelte';
   import { toasts } from '../toast.svelte';
   import type { AppSettings } from '../types';
   import Badge from '../components/Badge.svelte';
   import Button from '../components/Button.svelte';
   import Icon from '../components/Icon.svelte';
+  import Logo from '../components/Logo.svelte';
+  import Modal from '../components/Modal.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Select from '../components/Select.svelte';
   import Toggle from '../components/Toggle.svelte';
@@ -28,6 +30,33 @@
   let systemdBusy = $state(false);
   let dataDir = $state('');
   let version = $state('');
+  let licensesOpen = $state(false);
+
+  const licenses = [
+    { name: 'Tauri', license: 'MIT OR Apache-2.0', note: 'Desktop application framework' },
+    { name: 'Rust', license: 'MIT OR Apache-2.0', note: 'Language and toolchain' },
+    { name: 'Svelte', license: 'MIT', note: 'Frontend framework' },
+    { name: 'Tailwind CSS', license: 'MIT', note: 'Utility-first CSS' },
+    { name: 'Vite', license: 'MIT', note: 'Frontend build tool' },
+    { name: 'Tokio', license: 'MIT', note: 'Async runtime' },
+    { name: 'russh / russh-sftp', license: 'Apache-2.0', note: 'SSH and SFTP server' },
+    { name: 'rustls', license: 'Apache-2.0 OR ISC OR MIT', note: 'TLS implementation' },
+    { name: 'rusqlite', license: 'MIT', note: 'SQLite bindings' },
+    { name: 'SQLite', license: 'Public domain', note: 'Embedded database' },
+    { name: 'Argon2', license: 'MIT OR Apache-2.0', note: 'Password hashing' },
+    { name: 'rcgen', license: 'MIT OR Apache-2.0', note: 'Self-signed certificate generation' },
+    { name: 'WebKitGTK', license: 'LGPL-2.1+', note: 'Linux rendering engine' },
+    { name: 'GTK', license: 'LGPL-2.1+', note: 'Linux windowing toolkit' },
+    { name: 'Inter', license: 'SIL OFL 1.1', note: 'Typeface' },
+  ];
+
+  async function external(url: string) {
+    try {
+      await openExternal(url);
+    } catch {
+      toasts.error('Could not open the link');
+    }
+  }
 
   $effect(() => {
     if (app.settings) draft = { ...app.settings };
@@ -110,7 +139,7 @@
         Quiet by default. One accent, no visual noise.
       </p>
       <div class="mt-5 space-y-4">
-        <div class="flex items-center justify-between gap-8">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <div>
             <div class="text-[12.5px] text-mist-200">Accent color</div>
             <div class="mt-0.5 text-[11px] text-mist-500">Used for highlights and active states.</div>
@@ -129,7 +158,7 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-8 border-t border-white/[0.05] py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/[0.05] py-3.5">
           <div>
             <div class="text-[12.5px] text-mist-200">Reduce transparency</div>
             <div class="mt-0.5 text-[11px] text-mist-500">
@@ -151,7 +180,7 @@
         What happens when the window is closed or the app starts.
       </p>
       <div class="mt-4 divide-y divide-white/[0.05]">
-        <div class="flex items-center justify-between gap-8 py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
           <div>
             <div class="text-[12.5px] text-mist-200">Close button</div>
             <div class="mt-0.5 text-[11px] text-mist-500">
@@ -169,7 +198,7 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-8 py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
           <div>
             <div class="text-[12.5px] text-mist-200">Minimize button</div>
             <div class="mt-0.5 text-[11px] text-mist-500">
@@ -187,7 +216,7 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-8 py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
           <div>
             <div class="text-[12.5px] text-mist-200">Start servers on launch</div>
             <div class="mt-0.5 text-[11px] text-mist-500">
@@ -201,7 +230,7 @@
           />
         </div>
 
-        <div class="flex items-center justify-between gap-8 py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
           <div>
             <div class="text-[12.5px] text-mist-200">Launch Fransfer at login</div>
             <div class="mt-0.5 text-[11px] text-mist-500">
@@ -286,22 +315,147 @@
 
     <section class="mt-8 border-t border-white/[0.06] pt-7 pb-4">
       <h2 class="text-[13px] font-medium text-mist-100">About</h2>
-      <div class="mt-3 flex items-center gap-3">
-        <div class="flex h-9 w-9 items-center justify-center rounded-xl border border-accent-400/20 bg-accent-400/10 text-accent-300">
-          <Icon name="zap" size={17} />
-        </div>
-        <div>
-          <div class="text-[12.5px] text-mist-200">Fransfer {version || '1.0.0'}</div>
-          <div class="mt-0.5 text-[11px] text-mist-500">
-            FTP, FTPS and SFTP server manager for the desktop.
+      <div class="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5">
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex h-12 w-12 flex-none items-center justify-center rounded-2xl border border-accent-400/20 bg-accent-400/10">
+            <Logo size={36} />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[17px] font-medium tracking-[-0.02em] text-mist-100">Fransfer</span>
+              <span class="inline-flex items-center rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-[3px] text-[10px] font-medium leading-none tracking-[0.1em] text-mist-300">v{version || app.version || '1.0.1'}</span>
+              <Badge tone="ok">MIT</Badge>
+            </div>
+            <div class="mt-1 text-[11.5px] text-mist-500">
+              FTP, FTPS and SFTP server manager for the desktop.
+            </div>
+            <div class="mt-1 font-mono text-[10px] text-mist-600">com.mackeos.fransfer</div>
           </div>
         </div>
+
+        <p class="mt-4 max-w-[620px] text-[11.5px] leading-relaxed text-mist-400">
+          Designed and developed by
+          <button
+            class="mx-1 inline-flex items-center gap-1 text-mist-200 underline decoration-white/20 underline-offset-2 transition-colors hover:text-mist-100 hover:decoration-white/50"
+            onclick={() => external('https://github.com/mackeos')}
+          >
+            Mackeos
+            <Icon name="external-link" size={11} />
+          </button>
+          as an independent open-source project.
+        </p>
+
+        <div class="mt-5 grid gap-2 md:grid-cols-2">
+          <button
+            class="group flex items-center gap-3 rounded-xl border border-white/[0.06] bg-black/20 px-3.5 py-3 text-left transition-colors hover:border-white/[0.12] hover:bg-white/[0.03]"
+            onclick={() => external('https://github.com/mackeos')}
+          >
+            <Icon name="github" size={17} class="flex-none text-mist-500 transition-colors group-hover:text-mist-200" />
+            <span class="min-w-0">
+              <span class="block text-[12px] text-mist-200">GitHub profile</span>
+              <span class="block truncate text-[10px] text-mist-600">github.com/mackeos</span>
+            </span>
+            <Icon name="external-link" size={12} class="ml-auto flex-none text-mist-600" />
+          </button>
+
+          <button
+            class="group flex items-center gap-3 rounded-xl border border-white/[0.06] bg-black/20 px-3.5 py-3 text-left transition-colors hover:border-white/[0.12] hover:bg-white/[0.03]"
+            onclick={() => external('https://github.com/mackeos/fransfer')}
+          >
+            <Icon name="code" size={17} class="flex-none text-mist-500 transition-colors group-hover:text-mist-200" />
+            <span class="min-w-0">
+              <span class="block text-[12px] text-mist-200">Source code</span>
+              <span class="block truncate text-[10px] text-mist-600">github.com/mackeos/fransfer</span>
+            </span>
+            <Icon name="external-link" size={12} class="ml-auto flex-none text-mist-600" />
+          </button>
+
+          <button
+            class="group flex items-center gap-3 rounded-xl border border-white/[0.06] bg-black/20 px-3.5 py-3 text-left transition-colors hover:border-white/[0.12] hover:bg-white/[0.03]"
+            onclick={() => external('https://fransfer.mackeos.com')}
+          >
+            <Icon name="globe" size={17} class="flex-none text-mist-500 transition-colors group-hover:text-mist-200" />
+            <span class="min-w-0">
+              <span class="block text-[12px] text-mist-200">Website</span>
+              <span class="block truncate text-[10px] text-mist-600">fransfer.mackeos.com</span>
+            </span>
+            <Icon name="external-link" size={12} class="ml-auto flex-none text-mist-600" />
+          </button>
+
+          <button
+            class="group flex items-center gap-3 rounded-xl border border-white/[0.06] bg-black/20 px-3.5 py-3 text-left transition-colors hover:border-white/[0.12] hover:bg-white/[0.03]"
+            onclick={() => (licensesOpen = true)}
+          >
+            <Icon name="file-text" size={17} class="flex-none text-mist-500 transition-colors group-hover:text-mist-200" />
+            <span class="min-w-0">
+              <span class="block text-[12px] text-mist-200">Open source licenses</span>
+              <span class="block truncate text-[10px] text-mist-600">Fransfer and its dependencies</span>
+            </span>
+            <Icon name="chevron-right" size={12} class="ml-auto flex-none text-mist-600" />
+          </button>
+        </div>
+
+        <p class="mt-4 text-[10.5px] leading-relaxed text-mist-600">
+          Built with Tauri, Rust and Svelte. Designed for Linux (Arch Linux with Hyprland and
+          Wayland) with Windows support. The server core is independent of the desktop shell and
+          can run headlessly as a systemd user service. Thank you to the open-source community.
+        </p>
       </div>
-      <p class="mt-3 max-w-[620px] text-[11px] leading-relaxed text-mist-600">
-        Built with Tauri, Rust and Svelte. Designed for Linux (Arch Linux with Hyprland and
-        Wayland) with Windows support. The server core is independent of the desktop shell and can
-        run headlessly as a systemd user service.
-      </p>
     </section>
   </div>
 </div>
+
+<Modal
+  open={licensesOpen}
+  title="Open source licenses"
+  description="Fransfer is released under the MIT license. It is built with these open-source components."
+  onClose={() => (licensesOpen = false)}
+  width="max-w-2xl"
+>
+  <div class="space-y-5">
+    <section>
+      <h3 class="text-[12.5px] font-medium text-mist-100">Fransfer</h3>
+      <p class="mt-1 text-[11px] text-mist-500">Copyright (c) 2026 Mackeos</p>
+      <pre class="mt-3 max-h-[220px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-black/25 p-4 font-mono text-[10px] leading-relaxed text-mist-400">{`MIT License
+
+Copyright (c) 2026 Mackeos
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`}</pre>
+    </section>
+
+    <section>
+      <h3 class="text-[12.5px] font-medium text-mist-100">Third-party components</h3>
+      <p class="mt-1 text-[11px] text-mist-500">
+        License texts are shipped with each package. Full source and license details are available
+        in the project repository.
+      </p>
+      <div class="mt-3 overflow-hidden rounded-xl border border-white/[0.06]">
+        {#each licenses as item (item.name)}
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-white/[0.05] px-4 py-2.5 last:border-b-0">
+            <div class="min-w-0">
+              <span class="text-[11.5px] text-mist-200">{item.name}</span>
+              <span class="ml-2 text-[10px] text-mist-600">{item.note}</span>
+            </div>
+            <span class="font-mono text-[10px] text-mist-400">{item.license}</span>
+          </div>
+        {/each}
+      </div>
+    </section>
+  </div>
+</Modal>

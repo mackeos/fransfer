@@ -194,7 +194,7 @@ pub async fn update_server(
 
     state.store.update_server(&updated).map_err(err)?;
 
-    if was_running || updated.auto_start {
+    if was_running {
         if let Err(error) = state.manager.start(updated.clone()).await {
             tracing::error!("restart after update failed for {}: {error}", updated.name);
         }
@@ -462,7 +462,7 @@ pub fn save_settings(
         return Err("accent must be a hex color like #a78bfa".to_string());
     }
     state.store.save_settings(&settings).map_err(err)?;
-    crate::autostart::sync(&app, &settings);
+    crate::autostart::sync(&app, &settings)?;
     Ok(settings)
 }
 

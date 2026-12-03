@@ -433,7 +433,7 @@ export async function mockCall<T>(
     case 'get_data_dir':
       return '/home/z/.local/share/fransfer' as T;
     case 'get_version':
-      return '1.0.0' as T;
+      return '1.0.1' as T;
     case 'get_systemd_status':
       return 'enabled' as T;
     case 'install_systemd_service':

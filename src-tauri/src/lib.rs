@@ -1,5 +1,6 @@
 mod autostart;
 mod commands;
+mod hyprland;
 mod monitor;
 mod state;
 mod systemd;
@@ -45,6 +46,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -92,7 +94,9 @@ pub fn run() {
             let handle = app.handle().clone();
             tray::create(&handle)?;
             monitor::spawn(handle.clone());
-            autostart::sync(&handle, &settings);
+            if let Err(error) = autostart::sync(&handle, &settings) {
+                tracing::warn!("{error}");
+            }
 
             let state = app.state::<AppState>();
             let start_on_launch = state

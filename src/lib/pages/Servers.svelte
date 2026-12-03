@@ -166,7 +166,12 @@
             {/if}
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div
+            class="flex items-center gap-1.5"
+            role="presentation"
+            onclick={(event) => event.stopPropagation()}
+            onkeydown={(event) => event.stopPropagation()}
+          >
             <Toggle
               checked={server.state === 'running'}
               disabled={busy === server.id || server.state === 'starting'}

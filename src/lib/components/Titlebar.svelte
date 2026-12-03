@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onMount } from 'svelte';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { isTauri } from '../api';
+  import { app } from '../store.svelte';
   import Icon from './Icon.svelte';
   import Logo from './Logo.svelte';
 
@@ -12,10 +13,12 @@
     let unlisten: (() => void) | undefined;
     (async () => {
       if (!appWindow) return;
-      maximized = await appWindow.isMaximized();
-      unlisten = await appWindow.onResized(async () => {
+      const sync = async () => {
         maximized = await appWindow.isMaximized();
-      });
+        app.maximized = maximized || (await appWindow.isFullscreen());
+      };
+      await sync();
+      unlisten = await appWindow.onResized(sync);
     })();
     return () => unlisten?.();
   });

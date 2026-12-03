@@ -26,7 +26,11 @@
   });
 </script>
 
-<div class="app-shell" class:opaque={app.settings?.reduceTransparency ?? false}>
+<div
+  class="app-shell"
+  class:opaque={app.settings?.reduceTransparency ?? false}
+  class:maximized={app.maximized}
+>
   <div class="ambient"></div>
   <Titlebar />
   <div class="relative flex min-h-0 flex-1">

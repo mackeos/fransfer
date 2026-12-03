@@ -1,6 +1,6 @@
 [package]
 name = "fransfer"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 license = "MIT"
 description = "Minimalist FTP, FTPS and SFTP server manager for the desktop"
@@ -19,6 +19,7 @@ serde_json = "1"
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"

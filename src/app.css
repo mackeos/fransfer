@@ -109,6 +109,14 @@ button {
   background: rgba(10, 10, 12, 0.82);
   backdrop-filter: blur(28px) saturate(150%);
   -webkit-backdrop-filter: blur(28px) saturate(150%);
+  transition:
+    border-radius 140ms ease,
+    border-color 140ms ease;
+}
+
+.app-shell.maximized {
+  border-radius: 0;
+  border-color: transparent;
 }
 
 .app-shell.opaque {
@@ -134,7 +142,7 @@ button {
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 38px 46px 70px;
+  padding: clamp(24px, 3.4vw, 46px) clamp(20px, 4vw, 46px) 64px;
 }
 
 .titlebar {
@@ -200,6 +208,14 @@ button {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+.tab-scroll {
+  scrollbar-width: none;
+}
+
+.tab-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 @media (max-width: 900px) {

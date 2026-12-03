@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import {
   mockCall,
 } from './mock';
@@ -18,6 +19,14 @@ import type {
 
 export const isTauri =
   typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+export async function openExternal(url: string): Promise<void> {
+  if (!isTauri) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  await openUrl(url);
+}
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   if (!isTauri) {
