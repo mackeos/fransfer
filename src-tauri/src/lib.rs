@@ -47,6 +47,16 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                // Do not restore visibility: quitting from the tray while the
+                // window is hidden should never make the next launch "invisible".
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        .difference(tauri_plugin_window_state::StateFlags::VISIBLE),
+                )
+                .build(),
+        )
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
@@ -96,6 +106,9 @@ pub fn run() {
             monitor::spawn(handle.clone());
             if let Err(error) = autostart::sync(&handle, &settings) {
                 tracing::warn!("{error}");
+            }
+            if let Err(error) = hyprland::ensure_window_rules() {
+                tracing::warn!("cannot sync Hyprland window rules: {error}");
             }
 
             let state = app.state::<AppState>();

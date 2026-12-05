@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade, scale } from 'svelte/transition';
   import type { Snippet } from 'svelte';
+  import { motionDuration } from '../motion';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -25,13 +26,13 @@
 {#if open}
   <div class="fixed inset-0 z-50 flex items-center justify-center p-5">
     <button
-      transition:fade={{ duration: 140 }}
+      transition:fade={{ duration: motionDuration(140) }}
       class="absolute inset-0 bg-black/60 backdrop-blur-sm"
       onclick={onClose}
       aria-label="Close dialog"
     ></button>
     <div
-      transition:scale={{ duration: 180, start: 0.97 }}
+      transition:scale={{ duration: motionDuration(180), start: motionDuration(180) ? 0.97 : 1 }}
       class="relative flex max-h-[86vh] w-full {width} flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-[#131318] shadow-[0_30px_90px_rgba(0,0,0,0.65)]"
     >
       <header class="flex items-start justify-between gap-4 border-b border-white/[0.06] px-6 pb-4 pt-5">

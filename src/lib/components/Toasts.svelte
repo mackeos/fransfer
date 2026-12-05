@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fly } from 'svelte/transition';
+  import { motionDuration } from '../motion';
   import { toasts } from '../toast.svelte';
   import Icon from './Icon.svelte';
 
@@ -14,7 +15,7 @@
 <div class="pointer-events-none fixed bottom-5 right-5 z-[70] flex w-[340px] flex-col gap-2">
   {#each toasts.items as toast (toast.id)}
     <div
-      transition:fly={{ y: 10, duration: 200 }}
+      transition:fly={{ y: motionDuration(200) ? 10 : 0, duration: motionDuration(200) }}
       class="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-white/[0.09] bg-[#17171d]/95 px-3.5 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur"
     >
       <Icon name={icons[toast.kind]} size={16} class="mt-0.5 {colors[toast.kind]}" />

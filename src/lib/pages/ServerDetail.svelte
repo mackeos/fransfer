@@ -66,6 +66,22 @@
         : server.bindAddress
       : '',
   );
+  const connectUser = $derived(assignedUsers[0]?.username ?? 'username');
+  const connectCommands = $derived.by(() => {
+    if (!server) return [];
+    const urlHost = host.includes(':') ? `[${host}]` : host;
+    const curl = [
+      'curl -T <local-file>',
+      `${server.protocol}://${urlHost}:${server.port}/`,
+      '--user',
+      `${connectUser}:<password>`,
+    ];
+    if (server.protocol === 'ftps') curl.push('--insecure');
+    return [
+      { label: 'File manager', value: `${server.protocol}://${connectUser}@${urlHost}:${server.port}/` },
+      { label: 'curl upload', value: curl.join(' ') },
+    ];
+  });
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
@@ -148,14 +164,18 @@
     }
   }
 
-  async function copyEndpoint() {
-    if (!server) return;
+  async function copyText(text: string, label: string) {
     try {
-      await navigator.clipboard.writeText(endpoint(server));
-      toasts.success('Endpoint copied');
+      await navigator.clipboard.writeText(text);
+      toasts.success(`${label} copied`);
     } catch {
       toasts.error('Clipboard is not available');
     }
+  }
+
+  async function copyEndpoint() {
+    if (!server) return;
+    await copyText(endpoint(server), 'Endpoint');
   }
 
   async function toggleUserEnabled(user: UserView, enabled: boolean) {
@@ -462,12 +482,52 @@
                   {/if}
                 </dd>
               </dl>
-              <div class="border-t border-white/[0.06] px-5 py-3.5">
-                <p class="text-[0.6875rem] leading-relaxed text-mist-500">
-                  Point a client at
-                  <span class="font-mono text-mist-300">{endpoint(server)}</span>
-                  and sign in with an account that has access to this server.
+              <div class="border-t border-white/[0.06] px-5 py-4">
+                <div class="flex items-center justify-between gap-3">
+                  <h4 class="text-[0.625rem] uppercase tracking-[0.12em] text-mist-600">
+                    Connect commands
+                  </h4>
+                  {#if assignedUsers.length > 0}
+                    <span class="text-[0.6562rem] text-mist-600">as {connectUser}</span>
+                  {/if}
+                </div>
+                <div class="mt-3 space-y-2">
+                  {#each connectCommands as command (command.label)}
+                    <div
+                      class="flex items-center gap-3 rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2"
+                    >
+                      <span class="w-[104px] flex-none text-[0.6562rem] text-mist-500">
+                        {command.label}
+                      </span>
+                      <code
+                        class="min-w-0 flex-1 truncate font-mono text-[0.6875rem] text-mist-300"
+                        title={command.value}
+                      >
+                        {command.value}
+                      </code>
+                      <button
+                        class="flex-none text-mist-600 transition-colors hover:text-mist-200"
+                        title="Copy to clipboard"
+                        onclick={() => copyText(command.value, command.label)}
+                      >
+                        <Icon name="copy" size={13} />
+                      </button>
+                    </div>
+                  {/each}
+                </div>
+                <p class="mt-3 text-[0.6875rem] leading-relaxed text-mist-500">
+                  Replace
+                  <span class="font-mono text-mist-300">&lt;local-file&gt;</span>
+                  and
+                  <span class="font-mono text-mist-300">&lt;password&gt;</span>
+                  with your own values — Fransfer stores only a password hash.
                 </p>
+                {#if server.protocol === 'ftps'}
+                  <p class="mt-1 text-[0.6562rem] leading-relaxed text-mist-600">
+                    The bundled TLS certificate is self-signed, which is why the curl command
+                    includes --insecure.
+                  </p>
+                {/if}
               </div>
             </div>
 

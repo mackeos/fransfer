@@ -233,6 +233,24 @@ button {
   }
 }
 
+/* Honour the OS "reduce motion" setting: no page rises, no pulsing status
+   dots, and every transition collapses to an instant change. */
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .status-pulse {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
