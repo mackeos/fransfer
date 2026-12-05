@@ -20,9 +20,9 @@
   --color-ink-700: #1d1d24;
   --color-ink-600: #26262f;
 
-  --color-mist-600: #4c4c59;
-  --color-mist-500: #6c6c7a;
-  --color-mist-400: #8e8e9d;
+  --color-mist-600: #6b6b78;
+  --color-mist-500: #80808d;
+  --color-mist-400: #9494a1;
   --color-mist-300: #b5b5c2;
   --color-mist-200: #d9d9e2;
   --color-mist-100: #f1f1f6;
@@ -74,7 +74,7 @@ button {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--color-accent-400) 28%, transparent);
+  background: color-mix(in oklab, var(--color-accent-400) 36%, transparent);
 }
 
 * {
@@ -99,6 +99,9 @@ button {
 }
 
 .app-shell {
+  --shell-bg: rgba(10, 10, 12, 0.82);
+  --shell-bg-solid: #0a0a0c;
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -106,12 +109,32 @@ button {
   overflow: hidden;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(10, 10, 12, 0.82);
+  background: var(--shell-bg);
   backdrop-filter: blur(28px) saturate(150%);
   -webkit-backdrop-filter: blur(28px) saturate(150%);
   transition:
     border-radius 140ms ease,
     border-color 140ms ease;
+}
+
+.app-shell[data-bg='charcoal'] {
+  --shell-bg: rgba(23, 23, 28, 0.8);
+  --shell-bg-solid: #17171c;
+}
+
+.app-shell[data-bg='obsidian'] {
+  --shell-bg: rgba(2, 2, 4, 0.86);
+  --shell-bg-solid: #030304;
+}
+
+.app-shell[data-bg='midnight'] {
+  --shell-bg: rgba(8, 12, 22, 0.84);
+  --shell-bg-solid: #080c16;
+}
+
+.app-shell[data-bg='plum'] {
+  --shell-bg: rgba(15, 9, 22, 0.84);
+  --shell-bg-solid: #0f0916;
 }
 
 .app-shell.maximized {
@@ -120,7 +143,7 @@ button {
 }
 
 .app-shell.opaque {
-  background: #0a0a0c;
+  background: var(--shell-bg-solid);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -132,10 +155,14 @@ button {
   background:
     radial-gradient(
       900px 480px at 12% -8%,
-      color-mix(in srgb, var(--color-accent-500) 12%, transparent),
+      color-mix(in srgb, var(--color-accent-500) 17%, transparent),
       transparent 60%
     ),
-    radial-gradient(760px 420px at 105% 2%, rgba(56, 189, 248, 0.06), transparent 60%);
+    radial-gradient(
+      760px 420px at 105% 2%,
+      color-mix(in srgb, var(--color-accent-400) 9%, transparent),
+      transparent 60%
+    );
 }
 
 .page {
@@ -232,7 +259,7 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.035);
   color: var(--color-mist-100);
-  font-size: 13px;
+  font-size: 0.8125rem;
   outline: none;
   transition:
     border-color 150ms ease,

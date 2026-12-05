@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { app } from '../store.svelte';
+
   interface IconDef {
     d: string;
     fill?: boolean;
@@ -123,11 +125,14 @@
 
   let { name, size = 18, strokeWidth = 1.7, class: className = '' }: Props = $props();
   const icon = $derived(icons[name] ?? icons.info);
+  const scaled = $derived(
+    Math.max(1, Math.round(size * (app.settings ? app.uiScale() : 100) / 100)),
+  );
 </script>
 
 <svg
-  width={size}
-  height={size}
+  width={scaled}
+  height={scaled}
   viewBox="0 0 24 24"
   fill={icon.fill ? 'currentColor' : 'none'}
   stroke={icon.fill ? 'none' : 'currentColor'}

@@ -27,6 +27,9 @@ user service on Linux, or as a background process on Windows.
   launch, and a systemd user service that keeps servers running without the window.
 - **Zen-inspired interface**: dark-first, frameless window with custom controls, translucent
   surfaces, subtle borders, one accent color and no visual noise.
+- **Personal appearance**: pick your accent color (presets or any hex), choose a window
+  background tint (Graphite, Charcoal, Obsidian, Midnight or Plum), and scale text from 90%
+  to 130% if the default type feels small.
 
 ## Design
 
@@ -36,8 +39,9 @@ a single accent color. There are no card grids or admin-panel widgets; informati
 into quiet panels and rows.
 
 On Linux the window can be transparent with a blurred backdrop where the compositor supports it
-(Arch Linux with Hyprland and Wayland is the primary target). If transparency is not available,
-enable **Settings > Appearance > Reduce transparency** for a solid dark window.
+(Arch Linux with Hyprland and Wayland is the primary target). The background tint is chosen in
+**Settings > Appearance > Background**; enabling **Reduce transparency** uses the solid version
+of the same tint.
 
 ## Architecture
 

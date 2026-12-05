@@ -461,6 +461,14 @@ pub fn save_settings(
     if settings.accent.len() != 7 || !settings.accent.starts_with('#') {
         return Err("accent must be a hex color like #a78bfa".to_string());
     }
+    if !fransfer_core::models::BACKGROUNDS.contains(&settings.background.as_str()) {
+        return Err("unknown background theme".to_string());
+    }
+    if settings.ui_scale < fransfer_core::models::MIN_UI_SCALE
+        || settings.ui_scale > fransfer_core::models::MAX_UI_SCALE
+    {
+        return Err("text size must be between 90% and 130%".to_string());
+    }
     state.store.save_settings(&settings).map_err(err)?;
     crate::autostart::sync(&app, &settings)?;
     Ok(settings)

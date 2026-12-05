@@ -16,7 +16,7 @@
 <button
   {disabled}
   {onclick}
-  class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] transition-colors {danger
+  class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[0.7812rem] transition-colors {danger
     ? 'text-danger-400 hover:bg-danger-400/10'
     : 'text-mist-300 hover:bg-white/[0.05] hover:text-mist-100'} disabled:pointer-events-none disabled:opacity-40"
 >

@@ -18,8 +18,8 @@
   >
     <Icon name={icon} size={24} strokeWidth={1.5} />
   </div>
-  <h3 class="mt-5 text-[15px] font-medium text-mist-100">{title}</h3>
-  <p class="mt-1.5 max-w-[380px] text-[12.5px] leading-relaxed text-mist-400">
+  <h3 class="mt-5 text-[0.9375rem] font-medium text-mist-100">{title}</h3>
+  <p class="mt-1.5 max-w-[380px] text-[0.7812rem] leading-relaxed text-mist-400">
     {description}
   </p>
   {#if action}

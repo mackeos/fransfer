@@ -133,15 +133,15 @@
           <StatusDot state={server.state} />
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="truncate text-[13.5px] font-medium text-mist-100">{server.name}</span>
+              <span class="truncate text-[0.8438rem] font-medium text-mist-100">{server.name}</span>
               <Badge tone="neutral">{server.protocol.toUpperCase()}</Badge>
               {#if server.state === 'running' && server.activeConnections > 0}
-                <span class="hidden text-[10.5px] text-mist-500 sm:inline">
+                <span class="hidden text-[0.6562rem] text-mist-500 sm:inline">
                   {server.activeConnections} connected
                 </span>
               {/if}
             </div>
-            <div class="mt-1 flex items-center gap-2 font-mono text-[11px] text-mist-500">
+            <div class="mt-1 flex items-center gap-2 font-mono text-[0.6875rem] text-mist-500">
               <span>{endpoint(server)}</span>
               <span class="text-mist-700">·</span>
               <span>{server.bindAddress}</span>
@@ -151,16 +151,16 @@
               {/if}
             </div>
             {#if server.state === 'error' && server.message}
-              <p class="mt-1 text-[11px] text-danger-400">{server.message}</p>
+              <p class="mt-1 text-[0.6875rem] text-danger-400">{server.message}</p>
             {/if}
           </div>
 
           <div class="w-[78px] text-right">
-            <div class="text-[11px] {status.tone === 'ok' ? 'text-ok-400' : status.tone === 'danger' ? 'text-danger-400' : 'text-mist-500'}">
+            <div class="text-[0.6875rem] {status.tone === 'ok' ? 'text-ok-400' : status.tone === 'danger' ? 'text-danger-400' : 'text-mist-500'}">
               {status.label}
             </div>
             {#if server.state === 'running'}
-              <div class="mt-0.5 text-[10px] text-mist-600 tabular">
+              <div class="mt-0.5 text-[0.625rem] text-mist-600 tabular">
                 {formatUptime(server.uptimeSecs)}
               </div>
             {/if}

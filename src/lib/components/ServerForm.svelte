@@ -132,8 +132,8 @@
                 : 'text-mist-400 hover:text-mist-200'}"
               onclick={() => setProtocol(option.id)}
             >
-              <span class="text-[12px] font-medium tracking-wide">{option.label}</span>
-              <span class="mt-0.5 text-[10px] {protocol === option.id ? 'text-mist-300' : 'text-mist-600'}">
+              <span class="text-[0.75rem] font-medium tracking-wide">{option.label}</span>
+              <span class="mt-0.5 text-[0.625rem] {protocol === option.id ? 'text-mist-300' : 'text-mist-600'}">
                 {option.hint}
               </span>
             </button>
@@ -144,7 +144,7 @@
       {#if protocol === 'ftps'}
         <div class="flex items-start gap-2.5 rounded-xl border border-accent-400/15 bg-accent-400/[0.07] px-3.5 py-3">
           <Icon name="shield" size={16} class="mt-0.5 flex-none text-accent-300" />
-          <p class="text-[11.5px] leading-relaxed text-mist-300">
+          <p class="text-[0.7188rem] leading-relaxed text-mist-300">
             A self-signed TLS certificate is generated automatically. Replace it from the server
             settings if you already have one.
           </p>
@@ -152,7 +152,7 @@
       {:else if protocol === 'sftp'}
         <div class="flex items-start gap-2.5 rounded-xl border border-accent-400/15 bg-accent-400/[0.07] px-3.5 py-3">
           <Icon name="key" size={16} class="mt-0.5 flex-none text-accent-300" />
-          <p class="text-[11.5px] leading-relaxed text-mist-300">
+          <p class="text-[0.7188rem] leading-relaxed text-mist-300">
             An Ed25519 host key is generated automatically. Users can authenticate with a password
             or an SSH public key.
           </p>
@@ -191,8 +191,8 @@
         {#if protocol === 'ftps'}
           <div class="flex items-start justify-between gap-6">
             <div>
-              <div class="text-[12.5px] text-mist-200">Implicit TLS</div>
-              <div class="mt-0.5 text-[11px] text-mist-500">
+              <div class="text-[0.7812rem] text-mist-200">Implicit TLS</div>
+              <div class="mt-0.5 text-[0.6875rem] text-mist-500">
                 Encrypt the whole session from the first byte (usually port 990).
               </div>
             </div>
@@ -201,8 +201,8 @@
         {/if}
         <div class="flex items-start justify-between gap-6">
           <div>
-            <div class="text-[12.5px] text-mist-200">Start automatically</div>
-            <div class="mt-0.5 text-[11px] text-mist-500">
+            <div class="text-[0.7812rem] text-mist-200">Start automatically</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
               Launch this server whenever Fransfer starts.
             </div>
           </div>
@@ -213,7 +213,7 @@
       {#if error}
         <div class="flex items-start gap-2 rounded-lg border border-danger-400/20 bg-danger-400/[0.08] px-3 py-2.5">
           <Icon name="alert" size={14} class="mt-0.5 flex-none text-danger-400" />
-          <p class="text-[11.5px] leading-relaxed text-danger-400">{error}</p>
+          <p class="text-[0.7188rem] leading-relaxed text-danger-400">{error}</p>
         </div>
       {/if}
 

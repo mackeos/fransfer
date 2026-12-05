@@ -276,7 +276,7 @@
   {@const status = serverStatus(server)}
   <div class="page rise">
     <button
-      class="mb-4 inline-flex items-center gap-1.5 text-[12px] text-mist-500 transition-colors hover:text-mist-200"
+      class="mb-4 inline-flex items-center gap-1.5 text-[0.75rem] text-mist-500 transition-colors hover:text-mist-200"
       onclick={() => app.navigate({ name: 'servers' })}
     >
       <Icon name="chevron-left" size={14} />
@@ -288,12 +288,12 @@
         <div class="mt-1.5 flex-none"><StatusDot state={server.state} /></div>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="truncate text-[24px] font-medium tracking-[-0.03em] text-mist-100">
+            <h1 class="truncate text-[1.5rem] font-medium tracking-[-0.03em] text-mist-100">
               {server.name}
             </h1>
             <Badge tone={status.tone === 'muted' ? 'neutral' : status.tone}>{status.label}</Badge>
           </div>
-          <div class="mt-1.5 flex items-center gap-2 font-mono text-[11.5px] text-mist-500">
+          <div class="mt-1.5 flex items-center gap-2 font-mono text-[0.7188rem] text-mist-500">
             <span>{endpoint(server)}</span>
             <button
               class="text-mist-600 transition-colors hover:text-mist-200"
@@ -304,7 +304,7 @@
             </button>
           </div>
           {#if server.state === 'error' && server.message}
-            <p class="mt-1.5 max-w-[520px] text-[11.5px] leading-relaxed text-danger-400">
+            <p class="mt-1.5 max-w-[520px] text-[0.7188rem] leading-relaxed text-danger-400">
               {server.message}
             </p>
           {/if}
@@ -375,8 +375,8 @@
     <div class="tab-scroll mt-7 flex items-center gap-5 overflow-x-auto border-b border-white/[0.06]">
       {#each tabs as item (item.id)}
         <button
-          class="relative shrink-0 whitespace-nowrap pb-3 text-[12.5px] transition-colors {tab === item.id
-            ? 'text-mist-100'
+          class="relative shrink-0 whitespace-nowrap pb-3 text-[0.7812rem] transition-colors {tab === item.id
+            ? 'text-accent-300'
             : 'text-mist-500 hover:text-mist-300'}"
           onclick={() => (tab = item.id)}
         >
@@ -393,24 +393,24 @@
         {#if tab === 'overview'}
           <div class="mt-6 grid grid-cols-2 gap-y-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] py-5 md:grid-cols-4 md:gap-y-0 md:divide-x md:divide-white/[0.06]">
             <div class="px-6">
-              <div class="text-[10px] uppercase tracking-[0.12em] text-mist-600">Status</div>
-              <div class="mt-1.5 text-[17px] font-medium text-mist-100">{status.label}</div>
+              <div class="text-[0.625rem] uppercase tracking-[0.12em] text-mist-600">Status</div>
+              <div class="mt-1.5 text-[1.0625rem] font-medium text-mist-100">{status.label}</div>
             </div>
             <div class="px-6">
-              <div class="text-[10px] uppercase tracking-[0.12em] text-mist-600">Uptime</div>
-              <div class="mt-1.5 text-[17px] font-medium text-mist-100 tabular">
+              <div class="text-[0.625rem] uppercase tracking-[0.12em] text-mist-600">Uptime</div>
+              <div class="mt-1.5 text-[1.0625rem] font-medium text-mist-100 tabular">
                 {formatUptime(server.uptimeSecs)}
               </div>
             </div>
             <div class="px-6">
-              <div class="text-[10px] uppercase tracking-[0.12em] text-mist-600">Connections</div>
-              <div class="mt-1.5 text-[17px] font-medium text-mist-100 tabular">
+              <div class="text-[0.625rem] uppercase tracking-[0.12em] text-mist-600">Connections</div>
+              <div class="mt-1.5 text-[1.0625rem] font-medium text-mist-100 tabular">
                 {server.activeConnections}
               </div>
             </div>
             <div class="px-6">
-              <div class="text-[10px] uppercase tracking-[0.12em] text-mist-600">Data moved</div>
-              <div class="mt-1.5 text-[17px] font-medium text-mist-100 tabular">
+              <div class="text-[0.625rem] uppercase tracking-[0.12em] text-mist-600">Data moved</div>
+              <div class="mt-1.5 text-[1.0625rem] font-medium text-mist-100 tabular">
                 {formatBytes(server.bytesIn + server.bytesOut)}
               </div>
             </div>
@@ -419,18 +419,18 @@
           <div class="mt-5 grid grid-cols-12 gap-4">
             <div class="col-span-12 rounded-2xl border border-white/[0.06] bg-white/[0.02] lg:col-span-7">
               <div class="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
-                <h3 class="text-[12px] font-medium text-mist-200">Connection details</h3>
-                <span class="text-[10.5px] text-mist-600">{protocolLabel(server.protocol)}</span>
+                <h3 class="text-[0.75rem] font-medium text-mist-200">Connection details</h3>
+                <span class="text-[0.6562rem] text-mist-600">{protocolLabel(server.protocol)}</span>
               </div>
-              <dl class="grid grid-cols-[108px_1fr] gap-y-3.5 px-5 py-4 text-[12px]">
+              <dl class="grid grid-cols-[108px_1fr] gap-y-3.5 px-5 py-4 text-[0.75rem]">
                 <dt class="text-mist-500">Host</dt>
-                <dd class="font-mono text-[11.5px] text-mist-200">{host}</dd>
+                <dd class="font-mono text-[0.7188rem] text-mist-200">{host}</dd>
                 <dt class="text-mist-500">Port</dt>
-                <dd class="font-mono text-[11.5px] text-mist-200">{server.port}</dd>
+                <dd class="font-mono text-[0.7188rem] text-mist-200">{server.port}</dd>
                 <dt class="text-mist-500">Passive mode</dt>
                 <dd class="text-mist-300">
                   {#if server.passivePortStart && server.passivePortEnd}
-                    <span class="font-mono text-[11.5px]">
+                    <span class="font-mono text-[0.7188rem]">
                       {server.passivePortStart}–{server.passivePortEnd}
                     </span>
                   {:else}
@@ -463,7 +463,7 @@
                 </dd>
               </dl>
               <div class="border-t border-white/[0.06] px-5 py-3.5">
-                <p class="text-[11px] leading-relaxed text-mist-500">
+                <p class="text-[0.6875rem] leading-relaxed text-mist-500">
                   Point a client at
                   <span class="font-mono text-mist-300">{endpoint(server)}</span>
                   and sign in with an account that has access to this server.
@@ -473,9 +473,9 @@
 
             <div class="col-span-12 overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] lg:col-span-5">
               <div class="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
-                <h3 class="text-[12px] font-medium text-mist-200">Recent activity</h3>
+                <h3 class="text-[0.75rem] font-medium text-mist-200">Recent activity</h3>
                 <button
-                  class="text-[11px] text-accent-300 transition-colors hover:text-accent-200"
+                  class="text-[0.6875rem] text-accent-300 transition-colors hover:text-accent-200"
                   onclick={() => (tab = 'logs')}
                 >
                   View all
@@ -485,15 +485,15 @@
                 {#each overviewActivity as event (event.id)}
                   <div class="flex items-start gap-2.5 px-5 py-3">
                     <span class="mt-1.5 h-1.5 w-1.5 flex-none rounded-full {levelColor(event.level)}"></span>
-                    <p class="min-w-0 flex-1 text-[11.5px] leading-relaxed text-mist-300">
+                    <p class="min-w-0 flex-1 text-[0.7188rem] leading-relaxed text-mist-300">
                       {event.message}
                     </p>
-                    <span class="flex-none text-[10px] text-mist-600 tabular">
+                    <span class="flex-none text-[0.625rem] text-mist-600 tabular">
                       {timeAgo(event.createdAt)}
                     </span>
                   </div>
                 {:else}
-                  <div class="px-5 py-10 text-center text-[11.5px] text-mist-600">
+                  <div class="px-5 py-10 text-center text-[0.7188rem] text-mist-600">
                     No activity yet. Start the server to see events here.
                   </div>
                 {/each}
@@ -512,8 +512,8 @@
               <div class="flex min-w-0 items-center gap-2.5">
                 <Icon name="shield" size={15} class="flex-none text-mist-500" />
                 <div class="min-w-0">
-                  <div class="text-[12px] text-mist-200">TLS certificate</div>
-                  <div class="mt-0.5 truncate font-mono text-[10px] text-mist-600">
+                  <div class="text-[0.75rem] text-mist-200">TLS certificate</div>
+                  <div class="mt-0.5 truncate font-mono text-[0.625rem] text-mist-600">
                     {server.tlsCertPath ?? 'Not generated'}
                   </div>
                 </div>
@@ -527,8 +527,8 @@
               <div class="flex min-w-0 items-center gap-2.5">
                 <Icon name="key" size={15} class="flex-none text-mist-500" />
                 <div class="min-w-0">
-                  <div class="text-[12px] text-mist-200">SSH host key</div>
-                  <div class="mt-0.5 truncate font-mono text-[10px] text-mist-600">
+                  <div class="text-[0.75rem] text-mist-200">SSH host key</div>
+                  <div class="mt-0.5 truncate font-mono text-[0.625rem] text-mist-600">
                     {server.sshHostKeyPath ?? 'Not generated'}
                   </div>
                 </div>
@@ -541,8 +541,8 @@
 
           <div class="mt-8 flex items-start justify-between gap-6 rounded-2xl border border-danger-400/15 bg-danger-400/[0.04] px-5 py-4">
             <div>
-              <div class="text-[13px] text-mist-100">Remove this server</div>
-              <p class="mt-1 max-w-[520px] text-[11.5px] leading-relaxed text-mist-500">
+              <div class="text-[0.8125rem] text-mist-100">Remove this server</div>
+              <p class="mt-1 max-w-[520px] text-[0.7188rem] leading-relaxed text-mist-500">
                 Stops the listener and deletes its configuration, generated certificate and host
                 key. Files on disk are not touched.
               </p>
@@ -554,8 +554,8 @@
         {:else if tab === 'users'}
           <div class="mt-6 flex items-center justify-between gap-4">
             <div>
-              <h2 class="text-[13px] font-medium text-mist-100">Accounts with access</h2>
-              <p class="mt-0.5 text-[11px] text-mist-500">
+              <h2 class="text-[0.8125rem] font-medium text-mist-100">Accounts with access</h2>
+              <p class="mt-0.5 text-[0.6875rem] text-mist-500">
                 Each account can be assigned to any of your servers.
               </p>
             </div>
@@ -585,13 +585,13 @@
               {#each assignedUsers as user (user.id)}
                 <div class="flex items-center gap-3 px-5 py-3.5">
                   <div
-                    class="flex h-8 w-8 flex-none items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-[10.5px] font-medium text-mist-300"
+                    class="flex h-8 w-8 flex-none items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-[0.6562rem] font-medium text-mist-300"
                   >
                     {initials(user.username)}
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5">
-                      <span class="truncate text-[12.5px] text-mist-100">{user.username}</span>
+                      <span class="truncate text-[0.7812rem] text-mist-100">{user.username}</span>
                       {#if user.hasPassword}
                         <Icon name="lock" size={12} class="text-mist-500" />
                       {/if}
@@ -599,7 +599,7 @@
                         <Icon name="key" size={12} class="text-mist-500" />
                       {/if}
                     </div>
-                    <div class="mt-0.5 truncate text-[10.5px] text-mist-500">
+                    <div class="mt-0.5 truncate text-[0.6562rem] text-mist-500">
                       {permissionSummary(user.permissions)}
                     </div>
                   </div>
@@ -651,8 +651,8 @@
         {:else if tab === 'folders'}
           <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-[13px] font-medium text-mist-100">Folder mappings</h2>
-              <p class="mt-0.5 text-[11px] text-mist-500">
+              <h2 class="text-[0.8125rem] font-medium text-mist-100">Folder mappings</h2>
+              <p class="mt-0.5 text-[0.6875rem] text-mist-500">
                 Expose physical directories to a user at a virtual path.
               </p>
             </div>
@@ -713,12 +713,12 @@
                     <Icon name="folder" size={15} />
                   </div>
                   <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5 font-mono text-[11.5px] text-mist-200">
+                    <div class="flex items-center gap-1.5 font-mono text-[0.7188rem] text-mist-200">
                       <span class="truncate">{folder.virtualPath}</span>
                       <Icon name="arrow-right" size={11} class="flex-none text-mist-600" />
                       <span class="truncate text-mist-500">{folder.physicalPath}</span>
                     </div>
-                    <div class="mt-0.5 text-[10.5px] text-mist-600">
+                    <div class="mt-0.5 text-[0.6562rem] text-mist-600">
                       {permissionSummary(folder.permissions)}
                     </div>
                   </div>
@@ -765,8 +765,8 @@
         {:else if tab === 'logs'}
           <div class="mt-6 flex items-center justify-between gap-4">
             <div>
-              <h2 class="text-[13px] font-medium text-mist-100">Activity</h2>
-              <p class="mt-0.5 text-[11px] text-mist-500">
+              <h2 class="text-[0.8125rem] font-medium text-mist-100">Activity</h2>
+              <p class="mt-0.5 text-[0.6875rem] text-mist-500">
                 Authentication, transfers and errors for {server.name}.
               </p>
             </div>
@@ -788,11 +788,11 @@
               <div class="divide-y divide-white/[0.04]">
                 {#each logs as event (event.id)}
                   <div class="flex items-start gap-3 px-4 py-3">
-                    <span class="mt-1.5 flex-none font-mono text-[10px] text-mist-600 tabular">
+                    <span class="mt-1.5 flex-none font-mono text-[0.625rem] text-mist-600 tabular">
                       {formatDateTime(event.createdAt)}
                     </span>
                     <span class="mt-1.5 h-1.5 w-1.5 flex-none rounded-full {levelColor(event.level)}"></span>
-                    <p class="min-w-0 flex-1 text-[11.5px] leading-relaxed text-mist-300">
+                    <p class="min-w-0 flex-1 text-[0.7188rem] leading-relaxed text-mist-300">
                       {event.message}
                     </p>
                   </div>

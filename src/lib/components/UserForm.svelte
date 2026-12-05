@@ -112,7 +112,7 @@
     {#if user?.hasPassword}
       <button
         type="button"
-        class="-mt-2 text-[10.5px] transition-colors {clearPassword
+        class="-mt-2 text-[0.6562rem] transition-colors {clearPassword
           ? 'text-accent-300'
           : 'text-mist-600 hover:text-danger-400'}"
         onclick={() => (clearPassword = !clearPassword)}
@@ -129,14 +129,14 @@
         bind:value={sshKeys}
         placeholder={'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... alex@studio'}
         rows={3}
-        class="font-mono text-[11.5px]"
+        class="font-mono text-[0.7188rem]"
       />
     </Field>
 
     <Field label="Server access" hint="Choose which servers this account can sign in to.">
       <div class="space-y-1.5">
         {#if app.servers.length === 0}
-          <p class="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-[11.5px] text-mist-500">
+          <p class="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-[0.7188rem] text-mist-500">
             Create a server first, then assign it to this user.
           </p>
         {:else}
@@ -153,8 +153,8 @@
                 {#if selected}<Icon name="check" size={11} strokeWidth={3} />{/if}
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-[12.5px] text-mist-200">{server.name}</span>
-                <span class="block text-[10.5px] text-mist-600">
+                <span class="block truncate text-[0.7812rem] text-mist-200">{server.name}</span>
+                <span class="block text-[0.6562rem] text-mist-600">
                   {server.protocol.toUpperCase()} · {server.bindAddress}:{server.port}
                 </span>
               </span>
@@ -170,8 +170,8 @@
 
     <div class="flex items-start justify-between gap-6 border-t border-white/[0.06] pt-4">
       <div>
-        <div class="text-[12.5px] text-mist-200">Account enabled</div>
-        <div class="mt-0.5 text-[11px] text-mist-500">Disabled accounts cannot sign in.</div>
+        <div class="text-[0.7812rem] text-mist-200">Account enabled</div>
+        <div class="mt-0.5 text-[0.6875rem] text-mist-500">Disabled accounts cannot sign in.</div>
       </div>
       <Toggle bind:checked={enabled} label="Account enabled" />
     </div>
@@ -179,7 +179,7 @@
     {#if error}
       <div class="flex items-start gap-2 rounded-lg border border-danger-400/20 bg-danger-400/[0.08] px-3 py-2.5">
         <Icon name="alert" size={14} class="mt-0.5 flex-none text-danger-400" />
-        <p class="text-[11.5px] leading-relaxed text-danger-400">{error}</p>
+        <p class="text-[0.7188rem] leading-relaxed text-danger-400">{error}</p>
       </div>
     {/if}
 

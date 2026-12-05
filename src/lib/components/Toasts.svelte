@@ -18,7 +18,7 @@
       class="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-white/[0.09] bg-[#17171d]/95 px-3.5 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur"
     >
       <Icon name={icons[toast.kind]} size={16} class="mt-0.5 {colors[toast.kind]}" />
-      <p class="flex-1 text-[12.5px] leading-relaxed text-mist-200">{toast.message}</p>
+      <p class="flex-1 text-[0.7812rem] leading-relaxed text-mist-200">{toast.message}</p>
       <button
         class="text-mist-600 transition-colors hover:text-mist-200"
         onclick={() => toasts.dismiss(toast.id)}

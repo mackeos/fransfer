@@ -17,8 +17,8 @@
   {#each PERMISSIONS as permission (permission.bit)}
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <div class="text-[12px] text-mist-200">{permission.label}</div>
-        <div class="mt-0.5 text-[10.5px] leading-snug text-mist-600">{permission.hint}</div>
+        <div class="text-[0.75rem] text-mist-200">{permission.label}</div>
+        <div class="mt-0.5 text-[0.6562rem] leading-snug text-mist-600">{permission.hint}</div>
       </div>
       <div class="mt-0.5">
         <Toggle

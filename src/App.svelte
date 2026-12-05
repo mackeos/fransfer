@@ -28,6 +28,7 @@
 
 <div
   class="app-shell"
+  data-bg={app.settings?.background ?? 'graphite'}
   class:opaque={app.settings?.reduceTransparency ?? false}
   class:maximized={app.maximized}
 >
@@ -40,7 +41,7 @@
         <div class="flex h-full items-center justify-center">
           <div class="flex flex-col items-center gap-3">
             <Logo size={30} />
-            <span class="text-[11px] tracking-wide text-mist-500">Loading Fransfer…</span>
+            <span class="text-[0.6875rem] tracking-wide text-mist-500">Loading Fransfer…</span>
           </div>
         </div>
       {:else}

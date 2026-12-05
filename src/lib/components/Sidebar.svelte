@@ -60,7 +60,7 @@
 >
   <div class="flex h-8 items-center {collapsed ? 'justify-center' : 'justify-between gap-2'} px-1">
     {#if !collapsed}
-      <div class="truncate text-[10px] font-medium uppercase tracking-[0.16em] text-mist-600">
+      <div class="truncate text-[0.625rem] font-medium uppercase tracking-[0.16em] text-mist-600">
         Workspace
       </div>
     {/if}
@@ -79,10 +79,10 @@
     {#each items as item (item.id)}
       {@const isActive = active(item.id)}
       <button
-        class="group relative flex items-center rounded-lg py-2 text-left text-[13px] transition-colors duration-150 {collapsed
+        class="group relative flex items-center rounded-lg py-2 text-left text-[0.8125rem] transition-colors duration-150 {collapsed
           ? 'justify-center'
           : 'gap-2.5 px-3'} {isActive
-          ? 'bg-white/[0.055] text-mist-100'
+          ? 'bg-accent-400/[0.14] text-mist-100'
           : 'text-mist-400 hover:bg-white/[0.03] hover:text-mist-200'}"
         onclick={() => navigate(item.id)}
         title={collapsed ? item.label : undefined}
@@ -95,7 +95,7 @@
         {#if !collapsed}
           <span>{item.label}</span>
           {#if item.id === 'servers' && app.servers.length > 0}
-            <span class="ml-auto text-[11px] text-mist-600 tabular">{app.servers.length}</span>
+            <span class="ml-auto text-[0.6875rem] text-mist-600 tabular">{app.servers.length}</span>
           {/if}
         {/if}
       </button>
@@ -104,7 +104,7 @@
 
   <div class="mt-auto {collapsed ? 'flex justify-center' : 'px-3'} pt-4">
     <div
-      class="flex items-center {collapsed ? 'justify-center' : 'gap-2'} text-[11px] text-mist-500"
+      class="flex items-center {collapsed ? 'justify-center' : 'gap-2'} text-[0.6875rem] text-mist-500"
       title="{running} running"
     >
       <span class="relative flex h-1.5 w-1.5">
@@ -118,7 +118,7 @@
       {/if}
     </div>
     {#if !collapsed}
-      <div class="mt-1.5 text-[10px] tracking-wide text-mist-600">Fransfer {app.version || '1.0.1'}</div>
+      <div class="mt-1.5 text-[0.625rem] tracking-wide text-mist-600">Fransfer {app.version || '1.1.0'}</div>
     {/if}
   </div>
 </aside>

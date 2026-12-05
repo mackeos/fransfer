@@ -36,9 +36,9 @@
     >
       <header class="flex items-start justify-between gap-4 border-b border-white/[0.06] px-6 pb-4 pt-5">
         <div>
-          <h2 class="text-[15px] font-medium tracking-[-0.01em] text-mist-100">{title}</h2>
+          <h2 class="text-[0.9375rem] font-medium tracking-[-0.01em] text-mist-100">{title}</h2>
           {#if description}
-            <p class="mt-1 text-[12px] leading-relaxed text-mist-400">{description}</p>
+            <p class="mt-1 text-[0.75rem] leading-relaxed text-mist-400">{description}</p>
           {/if}
         </div>
         <button

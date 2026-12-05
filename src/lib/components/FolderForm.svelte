@@ -119,7 +119,7 @@
     {#if error}
       <div class="flex items-start gap-2 rounded-lg border border-danger-400/20 bg-danger-400/[0.08] px-3 py-2.5">
         <Icon name="alert" size={14} class="mt-0.5 flex-none text-danger-400" />
-        <p class="text-[11.5px] leading-relaxed text-danger-400">{error}</p>
+        <p class="text-[0.7188rem] leading-relaxed text-danger-400">{error}</p>
       </div>
     {/if}
 

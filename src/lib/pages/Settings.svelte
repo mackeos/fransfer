@@ -3,7 +3,8 @@
   import { api, openExternal } from '../api';
   import { app } from '../store.svelte';
   import { toasts } from '../toast.svelte';
-  import type { AppSettings } from '../types';
+  import type { AppSettings, BackgroundTheme } from '../types';
+  import { BACKGROUNDS, UI_SCALES } from '../types';
   import Badge from '../components/Badge.svelte';
   import Button from '../components/Button.svelte';
   import Icon from '../components/Icon.svelte';
@@ -20,12 +21,32 @@
     startServersOnLaunch: true,
     reduceTransparency: false,
     accent: '#a78bfa',
+    background: 'graphite',
+    uiScale: 100,
   };
 
-  const accents = ['#a78bfa', '#f472b6', '#38bdf8', '#34d399', '#fbbf24', '#f87171'];
+  const accents = [
+    '#a78bfa',
+    '#f472b6',
+    '#38bdf8',
+    '#22d3ee',
+    '#34d399',
+    '#fbbf24',
+    '#fb923c',
+    '#f87171',
+  ];
 
   let draft = $state<AppSettings>({ ...DEFAULTS });
   let saving = $state(false);
+  let customHex = $state(DEFAULTS.accent);
+
+  const bgSwatches: Record<BackgroundTheme, string> = {
+    graphite: '#0a0a0c',
+    charcoal: '#17171c',
+    obsidian: '#030304',
+    midnight: '#080c16',
+    plum: '#0f0916',
+  };
   let systemdStatus = $state('');
   let systemdBusy = $state(false);
   let dataDir = $state('');
@@ -59,7 +80,10 @@
   }
 
   $effect(() => {
-    if (app.settings) draft = { ...app.settings };
+    if (app.settings) {
+      draft = { ...app.settings };
+      customHex = app.settings.accent;
+    }
   });
 
   onMount(async () => {
@@ -85,11 +109,22 @@
       const saved = await api.saveSettings(next);
       app.settings = saved;
       app.applyAccent();
+      app.applyUiScale();
       toasts.success('Settings saved');
     } catch (error) {
       toasts.error(String(error).replace(/^Error:\s*/, ''));
     } finally {
       saving = false;
+    }
+  }
+
+  function applyCustomAccent() {
+    const hex = customHex.trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(hex)) {
+      if (hex !== draft.accent) save({ accent: hex });
+    } else {
+      toasts.error('Use a hex color like #a78bfa');
+      customHex = draft.accent;
     }
   }
 
@@ -134,17 +169,19 @@
 
   <div class="mt-8">
     <section>
-      <h2 class="text-[13px] font-medium text-mist-100">Appearance</h2>
-      <p class="mt-1 text-[11.5px] text-mist-500">
+      <h2 class="text-[0.8125rem] font-medium text-mist-100">Appearance</h2>
+      <p class="mt-1 text-[0.7188rem] text-mist-500">
         Quiet by default. One accent, no visual noise.
       </p>
       <div class="mt-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <div>
-            <div class="text-[12.5px] text-mist-200">Accent color</div>
-            <div class="mt-0.5 text-[11px] text-mist-500">Used for highlights and active states.</div>
+            <div class="text-[0.7812rem] text-mist-200">Accent color</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
+              Paints active states, highlights and the ambient glow.
+            </div>
           </div>
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
             {#each accents as color (color)}
               <button
                 class="h-6 w-6 rounded-full transition-transform duration-150 hover:scale-110 {draft.accent === color
@@ -152,17 +189,96 @@
                   : 'ring-1 ring-white/10'}"
                 style="background: {color}"
                 aria-label={`Accent ${color}`}
+                title={color}
                 onclick={() => save({ accent: color })}
               ></button>
+            {/each}
+            <span class="mx-1 hidden h-5 w-px bg-white/[0.08] sm:block"></span>
+            <span
+              class="h-6 w-6 flex-none rounded-full ring-1 ring-white/15"
+              style="background: {draft.accent}"
+              aria-hidden="true"
+            ></span>
+            <input
+              class="field-input font-mono text-[0.75rem]"
+              style="width: 112px"
+              bind:value={customHex}
+              onchange={applyCustomAccent}
+              onkeydown={(event) => {
+                if (event.key === 'Enter') applyCustomAccent();
+              }}
+              spellcheck="false"
+              aria-label="Custom accent hex color"
+              placeholder="#a78bfa"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/[0.05] py-3.5">
+          <div>
+            <div class="text-[0.7812rem] text-mist-200">Background</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
+              The window surface tint, from quiet grey to true black.
+            </div>
+          </div>
+          <div class="flex flex-wrap items-start gap-3">
+            {#each BACKGROUNDS as bg (bg.id)}
+              {@const selected = draft.background === bg.id}
+              <button
+                class="group flex w-[56px] flex-col items-center gap-1.5 rounded-lg pb-0.5 pt-1 transition-colors"
+                onclick={() => save({ background: bg.id })}
+                title={bg.hint}
+                aria-label={`Background ${bg.label}`}
+                aria-pressed={selected}
+              >
+                <span
+                  class="flex h-[30px] w-[46px] items-end justify-start overflow-hidden rounded-md border transition-colors {selected
+                    ? 'border-accent-400/80 shadow-[0_0_0_1px_rgba(255,255,255,0.12)]'
+                    : 'border-white/[0.12] group-hover:border-white/[0.3]'}"
+                  style="background: {bgSwatches[bg.id]}"
+                >
+                  <span class="mb-1 ml-1 h-2 w-3 rounded-[3px] bg-white/[0.16]"></span>
+                </span>
+                <span
+                  class="text-[0.625rem] transition-colors {selected
+                    ? 'text-accent-300'
+                    : 'text-mist-500 group-hover:text-mist-300'}"
+                >
+                  {bg.label}
+                </span>
+              </button>
             {/each}
           </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/[0.05] py-3.5">
           <div>
-            <div class="text-[12.5px] text-mist-200">Reduce transparency</div>
-            <div class="mt-0.5 text-[11px] text-mist-500">
-              Use a solid window background instead of the blurred desktop.
+            <div class="text-[0.7812rem] text-mist-200">Text size</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
+              Scales text, spacing and icons across the whole app.
+            </div>
+          </div>
+          <div class="flex items-center gap-1 rounded-[10px] border border-white/[0.08] bg-white/[0.03] p-1">
+            {#each UI_SCALES as scale (scale)}
+              {@const selected = draft.uiScale === scale}
+              <button
+                class="rounded-lg px-2.5 py-1 text-[0.75rem] transition-colors {selected
+                  ? 'bg-accent-400/[0.18] text-accent-300'
+                  : 'text-mist-400 hover:bg-white/[0.05] hover:text-mist-200'}"
+                onclick={() => save({ uiScale: scale })}
+                aria-pressed={selected}
+              >
+                {scale}%
+              </button>
+            {/each}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/[0.05] py-3.5">
+          <div>
+            <div class="text-[0.7812rem] text-mist-200">Reduce transparency</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
+              Use the solid version of your background instead of the blurred desktop.
             </div>
           </div>
           <Toggle
@@ -175,15 +291,15 @@
     </section>
 
     <section class="mt-8 border-t border-white/[0.06] pt-7">
-      <h2 class="text-[13px] font-medium text-mist-100">Behavior</h2>
-      <p class="mt-1 text-[11.5px] text-mist-500">
+      <h2 class="text-[0.8125rem] font-medium text-mist-100">Behavior</h2>
+      <p class="mt-1 text-[0.7188rem] text-mist-500">
         What happens when the window is closed or the app starts.
       </p>
       <div class="mt-4 divide-y divide-white/[0.05]">
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
           <div>
-            <div class="text-[12.5px] text-mist-200">Close button</div>
-            <div class="mt-0.5 text-[11px] text-mist-500">
+            <div class="text-[0.7812rem] text-mist-200">Close button</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
               Hide keeps servers running in the background.
             </div>
           </div>
@@ -200,8 +316,8 @@
 
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
           <div>
-            <div class="text-[12.5px] text-mist-200">Minimize button</div>
-            <div class="mt-0.5 text-[11px] text-mist-500">
+            <div class="text-[0.7812rem] text-mist-200">Minimize button</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
               Keep the desktop clear while servers keep running.
             </div>
           </div>
@@ -218,8 +334,8 @@
 
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
           <div>
-            <div class="text-[12.5px] text-mist-200">Start servers on launch</div>
-            <div class="mt-0.5 text-[11px] text-mist-500">
+            <div class="text-[0.7812rem] text-mist-200">Start servers on launch</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
               Servers marked “Start automatically” start with the app.
             </div>
           </div>
@@ -232,8 +348,8 @@
 
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
           <div>
-            <div class="text-[12.5px] text-mist-200">Launch Fransfer at login</div>
-            <div class="mt-0.5 text-[11px] text-mist-500">
+            <div class="text-[0.7812rem] text-mist-200">Launch Fransfer at login</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
               Starts hidden in the tray. Uses your desktop's startup mechanism.
             </div>
           </div>
@@ -247,8 +363,8 @@
     </section>
 
     <section class="mt-8 border-t border-white/[0.06] pt-7">
-      <h2 class="text-[13px] font-medium text-mist-100">Background service</h2>
-      <p class="mt-1 text-[11.5px] text-mist-500">
+      <h2 class="text-[0.8125rem] font-medium text-mist-100">Background service</h2>
+      <p class="mt-1 text-[0.7188rem] text-mist-500">
         Keep servers running without the desktop window. No administrator rights required.
       </p>
       <div class="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-5 py-4">
@@ -257,7 +373,7 @@
             <Icon name="terminal" size={16} class="mt-0.5 flex-none text-mist-500" />
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="text-[12.5px] text-mist-200">systemd user service</span>
+                <span class="text-[0.7812rem] text-mist-200">systemd user service</span>
                 {#if systemdStatus === 'enabled'}
                   <Badge tone="ok">Installed</Badge>
                 {:else if systemdStatus === 'unavailable'}
@@ -266,7 +382,7 @@
                   <Badge tone="warn">Not installed</Badge>
                 {/if}
               </div>
-              <p class="mt-1 max-w-[520px] text-[11px] leading-relaxed text-mist-500">
+              <p class="mt-1 max-w-[520px] text-[0.6875rem] leading-relaxed text-mist-500">
                 Runs <span class="font-mono text-mist-400">fransfer-server</span> as your user.
                 Servers marked “Start automatically” come up with the service and survive logout.
               </p>
@@ -285,7 +401,7 @@
           {/if}
         </div>
         {#if systemdStatus === 'unavailable'}
-          <p class="mt-3 text-[10.5px] text-mist-600">
+          <p class="mt-3 text-[0.6562rem] text-mist-600">
             systemd user services were not detected on this system.
           </p>
         {/if}
@@ -293,15 +409,15 @@
     </section>
 
     <section class="mt-8 border-t border-white/[0.06] pt-7">
-      <h2 class="text-[13px] font-medium text-mist-100">Data</h2>
-      <p class="mt-1 text-[11.5px] text-mist-500">
+      <h2 class="text-[0.8125rem] font-medium text-mist-100">Data</h2>
+      <p class="mt-1 text-[0.7188rem] text-mist-500">
         Configuration, credentials and generated keys live here.
       </p>
       <div class="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-5 py-4">
         <div class="min-w-0">
-          <div class="text-[12.5px] text-mist-200">Data directory</div>
-          <div class="mt-1 truncate font-mono text-[10.5px] text-mist-500">{dataDir || '—'}</div>
-          <p class="mt-1.5 text-[10.5px] text-mist-600">
+          <div class="text-[0.7812rem] text-mist-200">Data directory</div>
+          <div class="mt-1 truncate font-mono text-[0.6562rem] text-mist-500">{dataDir || '—'}</div>
+          <p class="mt-1.5 text-[0.6562rem] text-mist-600">
             Passwords are stored as Argon2id hashes. TLS keys and SSH host keys use file
             permissions restricted to your user.
           </p>
@@ -314,7 +430,7 @@
     </section>
 
     <section class="mt-8 border-t border-white/[0.06] pt-7 pb-4">
-      <h2 class="text-[13px] font-medium text-mist-100">About</h2>
+      <h2 class="text-[0.8125rem] font-medium text-mist-100">About</h2>
       <div class="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5">
         <div class="flex flex-wrap items-center gap-4">
           <div class="flex h-12 w-12 flex-none items-center justify-center rounded-2xl border border-accent-400/20 bg-accent-400/10">
@@ -322,18 +438,18 @@
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[17px] font-medium tracking-[-0.02em] text-mist-100">Fransfer</span>
-              <span class="inline-flex items-center rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-[3px] text-[10px] font-medium leading-none tracking-[0.1em] text-mist-300">v{version || app.version || '1.0.1'}</span>
+              <span class="text-[1.0625rem] font-medium tracking-[-0.02em] text-mist-100">Fransfer</span>
+              <span class="inline-flex items-center rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-[3px] text-[0.625rem] font-medium leading-none tracking-[0.1em] text-mist-300">v{version || app.version || '1.1.0'}</span>
               <Badge tone="ok">MIT</Badge>
             </div>
-            <div class="mt-1 text-[11.5px] text-mist-500">
+            <div class="mt-1 text-[0.7188rem] text-mist-500">
               FTP, FTPS and SFTP server manager for the desktop.
             </div>
-            <div class="mt-1 font-mono text-[10px] text-mist-600">com.mackeos.fransfer</div>
+            <div class="mt-1 font-mono text-[0.625rem] text-mist-600">com.mackeos.fransfer</div>
           </div>
         </div>
 
-        <p class="mt-4 max-w-[620px] text-[11.5px] leading-relaxed text-mist-400">
+        <p class="mt-4 max-w-[620px] text-[0.7188rem] leading-relaxed text-mist-400">
           Designed and developed by
           <button
             class="mx-1 inline-flex items-center gap-1 text-mist-200 underline decoration-white/20 underline-offset-2 transition-colors hover:text-mist-100 hover:decoration-white/50"
@@ -352,8 +468,8 @@
           >
             <Icon name="github" size={17} class="flex-none text-mist-500 transition-colors group-hover:text-mist-200" />
             <span class="min-w-0">
-              <span class="block text-[12px] text-mist-200">GitHub profile</span>
-              <span class="block truncate text-[10px] text-mist-600">github.com/mackeos</span>
+              <span class="block text-[0.75rem] text-mist-200">GitHub profile</span>
+              <span class="block truncate text-[0.625rem] text-mist-600">github.com/mackeos</span>
             </span>
             <Icon name="external-link" size={12} class="ml-auto flex-none text-mist-600" />
           </button>
@@ -364,8 +480,8 @@
           >
             <Icon name="code" size={17} class="flex-none text-mist-500 transition-colors group-hover:text-mist-200" />
             <span class="min-w-0">
-              <span class="block text-[12px] text-mist-200">Source code</span>
-              <span class="block truncate text-[10px] text-mist-600">github.com/mackeos/fransfer</span>
+              <span class="block text-[0.75rem] text-mist-200">Source code</span>
+              <span class="block truncate text-[0.625rem] text-mist-600">github.com/mackeos/fransfer</span>
             </span>
             <Icon name="external-link" size={12} class="ml-auto flex-none text-mist-600" />
           </button>
@@ -376,8 +492,8 @@
           >
             <Icon name="globe" size={17} class="flex-none text-mist-500 transition-colors group-hover:text-mist-200" />
             <span class="min-w-0">
-              <span class="block text-[12px] text-mist-200">Website</span>
-              <span class="block truncate text-[10px] text-mist-600">fransfer.mackeos.com</span>
+              <span class="block text-[0.75rem] text-mist-200">Website</span>
+              <span class="block truncate text-[0.625rem] text-mist-600">fransfer.mackeos.com</span>
             </span>
             <Icon name="external-link" size={12} class="ml-auto flex-none text-mist-600" />
           </button>
@@ -388,14 +504,14 @@
           >
             <Icon name="file-text" size={17} class="flex-none text-mist-500 transition-colors group-hover:text-mist-200" />
             <span class="min-w-0">
-              <span class="block text-[12px] text-mist-200">Open source licenses</span>
-              <span class="block truncate text-[10px] text-mist-600">Fransfer and its dependencies</span>
+              <span class="block text-[0.75rem] text-mist-200">Open source licenses</span>
+              <span class="block truncate text-[0.625rem] text-mist-600">Fransfer and its dependencies</span>
             </span>
             <Icon name="chevron-right" size={12} class="ml-auto flex-none text-mist-600" />
           </button>
         </div>
 
-        <p class="mt-4 text-[10.5px] leading-relaxed text-mist-600">
+        <p class="mt-4 text-[0.6562rem] leading-relaxed text-mist-600">
           Built with Tauri, Rust and Svelte. Designed for Linux (Arch Linux with Hyprland and
           Wayland) with Windows support. The server core is independent of the desktop shell and
           can run headlessly as a systemd user service. Thank you to the open-source community.
@@ -414,9 +530,9 @@
 >
   <div class="space-y-5">
     <section>
-      <h3 class="text-[12.5px] font-medium text-mist-100">Fransfer</h3>
-      <p class="mt-1 text-[11px] text-mist-500">Copyright (c) 2026 Mackeos</p>
-      <pre class="mt-3 max-h-[220px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-black/25 p-4 font-mono text-[10px] leading-relaxed text-mist-400">{`MIT License
+      <h3 class="text-[0.7812rem] font-medium text-mist-100">Fransfer</h3>
+      <p class="mt-1 text-[0.6875rem] text-mist-500">Copyright (c) 2026 Mackeos</p>
+      <pre class="mt-3 max-h-[220px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-black/25 p-4 font-mono text-[0.625rem] leading-relaxed text-mist-400">{`MIT License
 
 Copyright (c) 2026 Mackeos
 
@@ -440,8 +556,8 @@ SOFTWARE.`}</pre>
     </section>
 
     <section>
-      <h3 class="text-[12.5px] font-medium text-mist-100">Third-party components</h3>
-      <p class="mt-1 text-[11px] text-mist-500">
+      <h3 class="text-[0.7812rem] font-medium text-mist-100">Third-party components</h3>
+      <p class="mt-1 text-[0.6875rem] text-mist-500">
         License texts are shipped with each package. Full source and license details are available
         in the project repository.
       </p>
@@ -449,10 +565,10 @@ SOFTWARE.`}</pre>
         {#each licenses as item (item.name)}
           <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-white/[0.05] px-4 py-2.5 last:border-b-0">
             <div class="min-w-0">
-              <span class="text-[11.5px] text-mist-200">{item.name}</span>
-              <span class="ml-2 text-[10px] text-mist-600">{item.note}</span>
+              <span class="text-[0.7188rem] text-mist-200">{item.name}</span>
+              <span class="ml-2 text-[0.625rem] text-mist-600">{item.note}</span>
             </div>
-            <span class="font-mono text-[10px] text-mist-400">{item.license}</span>
+            <span class="font-mono text-[0.625rem] text-mist-400">{item.license}</span>
           </div>
         {/each}
       </div>

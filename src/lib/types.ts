@@ -4,6 +4,17 @@ export type LogLevel = 'info' | 'warning' | 'error';
 export type TransferStatus = 'complete' | 'failed';
 export type CloseAction = 'hideToTray' | 'exit';
 export type MinimizeAction = 'hideToTray' | 'minimize';
+export type BackgroundTheme = 'graphite' | 'charcoal' | 'obsidian' | 'midnight' | 'plum';
+
+export const BACKGROUNDS: { id: BackgroundTheme; label: string; hint: string }[] = [
+  { id: 'graphite', label: 'Graphite', hint: 'The default quiet dark grey' },
+  { id: 'charcoal', label: 'Charcoal', hint: 'A softer, warmer grey' },
+  { id: 'obsidian', label: 'Obsidian', hint: 'The deepest black' },
+  { id: 'midnight', label: 'Midnight', hint: 'A blue-tinted night shade' },
+  { id: 'plum', label: 'Plum', hint: 'A violet-tinted shade that follows the accent' },
+];
+
+export const UI_SCALES = [90, 100, 110, 120, 130] as const;
 
 export interface ServerView {
   id: string;
@@ -98,6 +109,8 @@ export interface AppSettings {
   startServersOnLaunch: boolean;
   reduceTransparency: boolean;
   accent: string;
+  background: BackgroundTheme;
+  uiScale: number;
 }
 
 export interface ActivityEvent {

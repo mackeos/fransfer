@@ -24,7 +24,7 @@
 </script>
 
 <Modal {open} {title} {onClose} width="max-w-md">
-  <p class="text-[13px] leading-relaxed text-mist-300">{message}</p>
+  <p class="text-[0.8125rem] leading-relaxed text-mist-300">{message}</p>
   <div class="mt-6 flex justify-end gap-2">
     <Button variant="ghost" onclick={onClose}>Cancel</Button>
     <Button

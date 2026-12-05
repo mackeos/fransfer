@@ -187,7 +187,13 @@ pub struct AppSettings {
     pub start_servers_on_launch: bool,
     pub reduce_transparency: bool,
     pub accent: String,
+    pub background: String,
+    pub ui_scale: u32,
 }
+
+pub const BACKGROUNDS: [&str; 5] = ["graphite", "charcoal", "obsidian", "midnight", "plum"];
+pub const MIN_UI_SCALE: u32 = 90;
+pub const MAX_UI_SCALE: u32 = 130;
 
 impl Default for AppSettings {
     fn default() -> Self {
@@ -198,6 +204,8 @@ impl Default for AppSettings {
             start_servers_on_launch: true,
             reduce_transparency: false,
             accent: "#a78bfa".to_string(),
+            background: "graphite".to_string(),
+            ui_scale: 100,
         }
     }
 }

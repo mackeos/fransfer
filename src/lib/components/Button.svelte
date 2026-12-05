@@ -38,8 +38,8 @@
   };
 
   const sizes: Record<Size, string> = {
-    sm: 'h-8 gap-1.5 rounded-lg px-3 text-[12px]',
-    md: 'h-9 gap-2 rounded-[10px] px-3.5 text-[13px]',
+    sm: 'h-8 gap-1.5 rounded-lg px-3 text-[0.75rem]',
+    md: 'h-9 gap-2 rounded-[10px] px-3.5 text-[0.8125rem]',
     icon: 'h-8 w-8 rounded-lg',
   };
 </script>

@@ -70,6 +70,7 @@ class AppStore {
   async refreshSettings() {
     this.settings = await api.getSettings();
     this.applyAccent();
+    this.applyUiScale();
     this.applyTransparency();
   }
 
@@ -131,6 +132,15 @@ class AppStore {
     root.style.setProperty('--color-accent-300', mix(accent, '#ffffff', 0.32));
     root.style.setProperty('--color-accent-400', accent);
     root.style.setProperty('--color-accent-500', mix(accent, '#000000', 0.18));
+  }
+
+  uiScale(): number {
+    const scale = this.settings?.uiScale ?? 100;
+    return Math.min(130, Math.max(90, scale));
+  }
+
+  applyUiScale() {
+    document.documentElement.style.fontSize = `${this.uiScale()}%`;
   }
 
   applyTransparency() {

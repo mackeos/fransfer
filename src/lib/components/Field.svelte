@@ -13,11 +13,11 @@
 </script>
 
 <div class="space-y-1.5 {className}">
-  <div class="text-[12px] font-medium text-mist-300">{label}</div>
+  <div class="text-[0.75rem] font-medium text-mist-300">{label}</div>
   {@render children()}
   {#if error}
-    <p class="text-[11px] text-danger-400">{error}</p>
+    <p class="text-[0.6875rem] text-danger-400">{error}</p>
   {:else if hint}
-    <p class="text-[11px] leading-relaxed text-mist-500">{hint}</p>
+    <p class="text-[0.6875rem] leading-relaxed text-mist-500">{hint}</p>
   {/if}
 </div>
