@@ -27,7 +27,10 @@
 <header class="titlebar">
   <div class="flex items-center gap-2.5 pl-4" data-tauri-drag-region>
     <Logo size={19} />
-    <span class="text-[0.7812rem] font-medium tracking-[0.01em] text-mist-200" data-tauri-drag-region>
+    <span
+      class="font-display text-[0.7812rem] font-semibold tracking-[0.02em] text-mist-200"
+      data-tauri-drag-region
+    >
       Fransfer
     </span>
   </div>

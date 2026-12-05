@@ -438,7 +438,7 @@
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[1.0625rem] font-medium tracking-[-0.02em] text-mist-100">Fransfer</span>
+              <span class="font-display text-[1.0625rem] font-semibold tracking-[-0.01em] text-mist-100">Fransfer</span>
               <span class="inline-flex items-center rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-[3px] text-[0.625rem] font-medium leading-none tracking-[0.1em] text-mist-300">v{version || app.version || '1.1.0'}</span>
               <Badge tone="ok">MIT</Badge>
             </div>

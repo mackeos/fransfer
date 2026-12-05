@@ -12,6 +12,10 @@ const RULES_MARKER_END: &str = "# <<< Fransfer window rules <<<";
 /// so it always floats above the app instead.
 const PICKER_DIALOG_TITLE: &str = "Choose a folder to share";
 
+/// Classes of the xdg-desktop-portal implementations that own the chooser
+/// window when GTK routes the dialog through the portal.
+const PORTAL_CLASSES: &str = "org\\.freedesktop\\.impl\\.portal\\.desktop\\.(gtk|gtk3|gnome|kde|lxqt|wlr)";
+
 fn config_dir() -> Option<PathBuf> {
     std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE")?;
     let base = std::env::var_os("XDG_CONFIG_HOME")
@@ -87,6 +91,12 @@ fn executable_path() -> String {
 /// Write (once) a marker-managed block with the window rules Fransfer needs,
 /// so the native folder picker floats instead of tiling. Idempotent: the file
 /// is only touched and Hyprland only reloaded when the block changed.
+///
+/// Hyprland 0.53 replaced the `windowrulev2` syntax with a `match:` based one
+/// and old `windowrulev2` lines silently do nothing there, so the syntax is
+/// chosen from the running compositor's version and the rules are additionally
+/// applied immediately via `hyprctl keyword` (a config reload can silently
+/// fail when the user's own config has an error).
 pub fn ensure_window_rules() -> Result<(), String> {
     let Some(directory) = config_dir() else {
         return Ok(());
@@ -94,21 +104,13 @@ pub fn ensure_window_rules() -> Result<(), String> {
     std::fs::create_dir_all(&directory).map_err(|err| err.to_string())?;
     let main_path = directory.join("hyprland.conf");
 
-    // `windowrulev2` covers Hyprland releases before 0.53; the plain
-    // `windowrule` line covers 0.53+ where the v2 syntax became the default.
-    // On older releases the plain line is a harmless no-op (it is parsed with
-    // the legacy syntax and never matches a class).
-    let block = format!(
-        "{RULES_MARKER_START}\n\
-         # Keep Fransfer's folder picker floating instead of tiled\n\
-         windowrulev2 = float, title:^{PICKER_DIALOG_TITLE}$\n\
-         windowrule = float, title:^{PICKER_DIALOG_TITLE}$\n\
-         {RULES_MARKER_END}\n"
-    );
+    let new_syntax = hyprland_uses_new_rule_syntax();
+    let block = rules_block(new_syntax);
 
     let existing = std::fs::read_to_string(&main_path).unwrap_or_default();
     if let Some(current) = extract_block(&existing, RULES_MARKER_START, RULES_MARKER_END) {
         if current == block {
+            apply_runtime_rules(new_syntax);
             return Ok(());
         }
     }
@@ -122,11 +124,144 @@ pub fn ensure_window_rules() -> Result<(), String> {
     std::fs::write(&main_path, next)
         .map_err(|err| format!("cannot update {}: {err}", main_path.display()))?;
 
-    // Apply the new rules to the running session, best-effort.
+    apply_runtime_rules(new_syntax);
+
+    // Apply the persisted rules to the running session, best-effort.
     let _ = std::process::Command::new("hyprctl")
         .arg("reload")
         .output();
     Ok(())
+}
+
+/// Window rules for the folder picker, in the syntax of the running Hyprland.
+/// The title regex is intentionally unanchored: GTK and the portal may both
+/// append their own decoration to the title. When the version cannot be
+/// detected, both syntaxes are emitted (the wrong one only warns).
+fn rules_block(new_syntax: Option<bool>) -> String {
+    let mut lines = vec![format!(
+        "# Keep Fransfer's folder picker floating instead of tiled"
+    )];
+    match new_syntax {
+        Some(true) => {
+            lines.push(format!(
+                "windowrule = float on, match:title {PICKER_DIALOG_TITLE}"
+            ));
+            lines.push(format!(
+                "windowrule = float on, match:class ^{PORTAL_CLASSES}$, match:title {PICKER_DIALOG_TITLE}"
+            ));
+        }
+        Some(false) => {
+            lines.push(format!(
+                "windowrulev2 = float, title:{PICKER_DIALOG_TITLE}"
+            ));
+            lines.push(format!(
+                "windowrulev2 = float, class:^{PORTAL_CLASSES}$, title:{PICKER_DIALOG_TITLE}"
+            ));
+        }
+        None => {
+            lines.push(format!(
+                "windowrule = float on, match:title {PICKER_DIALOG_TITLE}"
+            ));
+            lines.push(format!(
+                "windowrule = float on, match:class ^{PORTAL_CLASSES}$, match:title {PICKER_DIALOG_TITLE}"
+            ));
+            lines.push(format!(
+                "windowrulev2 = float, title:{PICKER_DIALOG_TITLE}"
+            ));
+            lines.push(format!(
+                "windowrulev2 = float, class:^{PORTAL_CLASSES}$, title:{PICKER_DIALOG_TITLE}"
+            ));
+        }
+    }
+    format!(
+        "{RULES_MARKER_START}\n{}\n{RULES_MARKER_END}\n",
+        lines.join("\n")
+    )
+}
+
+/// Apply the rules to the running compositor via `hyprctl keyword`, so they
+/// take effect even when reloading the whole config fails.
+fn apply_runtime_rules(new_syntax: Option<bool>) {
+    let apply = |rule: &str, value: &str| {
+        let _ = std::process::Command::new("hyprctl")
+            .args(["keyword", rule, value])
+            .output();
+    };
+    let portal_match = format!("^{PORTAL_CLASSES}$");
+    match new_syntax {
+        Some(true) => {
+            apply(
+                "windowrule",
+                &format!("float on, match:title {PICKER_DIALOG_TITLE}"),
+            );
+            apply(
+                "windowrule",
+                &format!(
+                    "float on, match:class {portal_match}, match:title {PICKER_DIALOG_TITLE}"
+                ),
+            );
+        }
+        Some(false) => {
+            apply(
+                "windowrulev2",
+                &format!("float, title:{PICKER_DIALOG_TITLE}"),
+            );
+            apply(
+                "windowrulev2",
+                &format!("float, class:{portal_match}, title:{PICKER_DIALOG_TITLE}"),
+            );
+        }
+        None => {
+            apply(
+                "windowrule",
+                &format!("float on, match:title {PICKER_DIALOG_TITLE}"),
+            );
+            apply(
+                "windowrulev2",
+                &format!("float, title:{PICKER_DIALOG_TITLE}"),
+            );
+        }
+    }
+}
+
+/// `None` when `hyprctl version` is unavailable or unintelligible.
+fn hyprland_uses_new_rule_syntax() -> Option<bool> {
+    let output = std::process::Command::new("hyprctl")
+        .arg("version")
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    // Release builds print "Hyprland, version 0.53.2"; scan every token and
+    // keep the highest `X.Y.Z` triple found.
+    let mut best: Option<(u32, u32)> = None;
+    for piece in text.split_whitespace() {
+        let piece = piece.trim_end_matches(',');
+        let mut parts = piece.split('.');
+        let mut numbers = [None; 3];
+        let mut extra = false;
+        for (index, slot) in numbers.iter_mut().enumerate() {
+            match parts.next() {
+                Some(value) => *slot = value.parse::<u32>().ok(),
+                None => {
+                    if index == 0 {
+                        extra = true; // not numeric at all
+                    }
+                    break;
+                }
+            }
+        }
+        if extra || parts.next().is_some() || numbers.contains(&None) {
+            continue;
+        }
+        let (major, minor) = (
+            numbers[0].unwrap_or(0),
+            numbers[1].unwrap_or(0),
+        );
+        if best.map_or(true, |(bm, bn)| (major, minor) > (bm, bn)) {
+            best = Some((major, minor));
+        }
+    }
+    best.map(|(major, minor)| major > 0 && minor >= 53)
 }
 
 fn extract_block(content: &str, start_marker: &str, end_marker: &str) -> Option<String> {
