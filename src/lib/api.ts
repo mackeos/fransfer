@@ -9,6 +9,7 @@ import type {
   ConnectionInfo,
   FolderInput,
   FolderMapping,
+  ImportSummary,
   Overview,
   ServerInput,
   ServerView,
@@ -79,4 +80,10 @@ export const api = {
   installSystemdService: () => call<string>('install_systemd_service'),
   removeSystemdService: () => call<string>('remove_systemd_service'),
   getSystemdStatus: () => call<string>('get_systemd_status'),
+
+  sendTestNotification: () => call<void>('send_test_notification'),
+  exportActivity: (serverId: string | null, path: string) =>
+    call<number>('export_activity', { serverId: serverId ?? null, path }),
+  exportConfig: (path: string) => call<number>('export_config', { path }),
+  importConfig: (path: string) => call<ImportSummary>('import_config', { path }),
 };

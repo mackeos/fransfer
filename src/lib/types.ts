@@ -111,6 +111,10 @@ export interface AppSettings {
   accent: string;
   background: BackgroundTheme;
   uiScale: number;
+  notifyServerEvents: boolean;
+  notifySignins: boolean;
+  notifyFailures: boolean;
+  notifyTransfers: boolean;
 }
 
 export interface ActivityEvent {
@@ -153,6 +157,12 @@ export interface Totals {
   bytesOut: number;
   activeConnections: number;
   transfers: number;
+}
+
+export interface ImportSummary {
+  servers: number;
+  users: number;
+  folders: number;
 }
 
 export interface Overview {

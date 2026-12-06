@@ -1,12 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, openExternal } from '../api';
+  import { open, save as saveDialog } from '@tauri-apps/plugin-dialog';
+  import { api, isTauri, openExternal } from '../api';
   import { app } from '../store.svelte';
   import { toasts } from '../toast.svelte';
   import type { AppSettings, BackgroundTheme } from '../types';
   import { BACKGROUNDS, UI_SCALES } from '../types';
+  import {
+    cacheIsFresh,
+    fetchLatestRelease,
+    isNewer,
+    readCachedCheck,
+    writeCachedCheck,
+    type ReleaseInfo,
+  } from '../update';
   import Badge from '../components/Badge.svelte';
   import Button from '../components/Button.svelte';
+  import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import Icon from '../components/Icon.svelte';
   import Logo from '../components/Logo.svelte';
   import Modal from '../components/Modal.svelte';
@@ -23,6 +33,10 @@
     accent: '#a78bfa',
     background: 'graphite',
     uiScale: 100,
+    notifyServerEvents: false,
+    notifySignins: false,
+    notifyFailures: false,
+    notifyTransfers: false,
   };
 
   const accents = [
@@ -52,6 +66,12 @@
   let dataDir = $state('');
   let version = $state('');
   let licensesOpen = $state(false);
+  let importPath = $state<string | null>(null);
+  let importing = $state(false);
+  let updateChecking = $state(false);
+  let updateAvailable = $state<ReleaseInfo | null>(null);
+  let updateCheckedAt = $state(0);
+  let updateError = $state('');
 
   const licenses = [
     { name: 'Tauri', license: 'MIT OR Apache-2.0', note: 'Desktop application framework' },
@@ -96,6 +116,7 @@
       systemdStatus = status;
       dataDir = dir;
       version = appVersion;
+      void checkUpdate();
     } catch {
       /* non-fatal */
     }
@@ -160,6 +181,107 @@
       toasts.success('Path copied');
     } catch {
       toasts.error('Clipboard is not available');
+    }
+  }
+
+  async function checkUpdate(force = false) {
+    if (updateChecking) return;
+    const cached = readCachedCheck();
+    if (!force && cached && cacheIsFresh(cached.at)) {
+      updateCheckedAt = cached.at;
+      updateAvailable =
+        cached.release && isNewer(cached.release.tag, version || app.version)
+          ? cached.release
+          : null;
+      return;
+    }
+    updateChecking = true;
+    updateError = '';
+    try {
+      const release = await fetchLatestRelease();
+      updateAvailable =
+        release && isNewer(release.tag, version || app.version) ? release : null;
+      updateCheckedAt = Date.now();
+      writeCachedCheck(updateAvailable);
+    } catch (error) {
+      if (force) {
+        updateError = error instanceof Error ? error.message : 'Could not reach GitHub';
+      }
+    } finally {
+      updateChecking = false;
+    }
+  }
+
+  async function testNotification() {
+    try {
+      await api.sendTestNotification();
+      toasts.info('Test notification sent');
+    } catch (error) {
+      toasts.error(String(error).replace(/^Error:\s*/, ''));
+    }
+  }
+
+  function fileStamp(): string {
+    const now = new Date();
+    return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
+      now.getDate(),
+    ).padStart(2, '0')}`;
+  }
+
+  async function exportBackup() {
+    if (!isTauri) {
+      toasts.info('Backup export is available in the desktop app.');
+      return;
+    }
+    try {
+      const path = await saveDialog({
+        defaultPath: `fransfer-backup-${fileStamp()}.json`,
+        filters: [{ name: 'JSON', extensions: ['json'] }],
+      });
+      if (!path) return;
+      const count = await api.exportConfig(path);
+      toasts.success(`Backup saved (${count} items)`);
+    } catch (error) {
+      toasts.error(String(error).replace(/^Error:\s*/, ''));
+    }
+  }
+
+  async function chooseImport() {
+    if (!isTauri) {
+      toasts.info('Backup import is available in the desktop app.');
+      return;
+    }
+    try {
+      const selection = await open({
+        multiple: false,
+        filters: [{ name: 'Fransfer backup', extensions: ['json'] }],
+      });
+      if (typeof selection === 'string' && selection) {
+        importPath = selection;
+      }
+    } catch (error) {
+      toasts.error(String(error).replace(/^Error:\s*/, ''));
+    }
+  }
+
+  async function confirmImport() {
+    if (!importPath) return;
+    importing = true;
+    try {
+      const summary = await api.importConfig(importPath);
+      await Promise.all([
+        app.refreshServers(),
+        app.refreshUsers(),
+        app.refreshFolders(),
+      ]);
+      toasts.success(
+        `Imported ${summary.servers} servers, ${summary.users} users, ${summary.folders} folders`,
+      );
+      importPath = null;
+    } catch (error) {
+      toasts.error(String(error).replace(/^Error:\s*/, ''));
+    } finally {
+      importing = false;
     }
   }
 </script>
@@ -363,6 +485,73 @@
     </section>
 
     <section class="mt-8 border-t border-white/[0.06] pt-7">
+      <h2 class="text-[0.8125rem] font-medium text-mist-100">Notifications</h2>
+      <p class="mt-1 text-[0.7188rem] text-mist-500">
+        Desktop alerts for the events you care about. Every category is opt-in.
+      </p>
+      <div class="mt-4 divide-y divide-white/[0.05]">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
+          <div>
+            <div class="text-[0.7812rem] text-mist-200">Server started and stopped</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
+              Know when a listener comes online or goes down.
+            </div>
+          </div>
+          <Toggle
+            checked={draft.notifyServerEvents}
+            label="Notify about server lifecycle"
+            onchange={(value) => save({ notifyServerEvents: value })}
+          />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
+          <div>
+            <div class="text-[0.7812rem] text-mist-200">Successful sign-in</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
+              A user logged in with a password or an SSH key.
+            </div>
+          </div>
+          <Toggle
+            checked={draft.notifySignins}
+            label="Notify about successful sign-ins"
+            onchange={(value) => save({ notifySignins: value })}
+          />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
+          <div>
+            <div class="text-[0.7812rem] text-mist-200">Failed sign-in and connection errors</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
+              Bad passwords, rejected IPs and TLS handshake failures.
+            </div>
+          </div>
+          <Toggle
+            checked={draft.notifyFailures}
+            label="Notify about failed sign-ins"
+            onchange={(value) => save({ notifyFailures: value })}
+          />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-3.5">
+          <div>
+            <div class="text-[0.7812rem] text-mist-200">Transfer failures</div>
+            <div class="mt-0.5 text-[0.6875rem] text-mist-500">
+              An upload or download was interrupted.
+            </div>
+          </div>
+          <Toggle
+            checked={draft.notifyTransfers}
+            label="Notify about transfer failures"
+            onchange={(value) => save({ notifyTransfers: value })}
+          />
+        </div>
+      </div>
+      <div class="mt-3 flex justify-end">
+        <Button variant="ghost" size="sm" onclick={testNotification}>
+          <Icon name="zap" size={13} />
+          Send test notification
+        </Button>
+      </div>
+    </section>
+
+    <section class="mt-8 border-t border-white/[0.06] pt-7">
       <h2 class="text-[0.8125rem] font-medium text-mist-100">Background service</h2>
       <p class="mt-1 text-[0.7188rem] text-mist-500">
         Keep servers running without the desktop window. No administrator rights required.
@@ -427,6 +616,27 @@
           Copy
         </Button>
       </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-5 py-4">
+        <div class="min-w-0">
+          <div class="text-[0.7812rem] text-mist-200">Configuration backup</div>
+          <p class="mt-1 max-w-[520px] text-[0.6562rem] leading-relaxed text-mist-600">
+            Export servers, users, folder mappings and password hashes to a JSON file. The file
+            contains sensitive credentials — store it somewhere safe. Importing replaces the
+            current configuration.
+          </p>
+        </div>
+        <div class="flex flex-none items-center gap-2">
+          <Button variant="default" size="sm" onclick={exportBackup}>
+            <Icon name="download" size={13} />
+            Export
+          </Button>
+          <Button variant="ghost" size="sm" onclick={chooseImport}>
+            <Icon name="upload" size={13} />
+            Import
+          </Button>
+        </div>
+      </div>
     </section>
 
     <section class="mt-8 border-t border-white/[0.06] pt-7 pb-4">
@@ -439,13 +649,46 @@
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-display text-[1.0625rem] font-semibold tracking-[-0.01em] text-mist-100">Fransfer</span>
-              <span class="inline-flex items-center rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-[3px] text-[0.625rem] font-medium leading-none tracking-[0.1em] text-mist-300">v{version || app.version || '1.1.0'}</span>
+              <span class="inline-flex items-center rounded-md border border-white/[0.07] bg-white/[0.04] px-1.5 py-[3px] text-[0.625rem] font-medium leading-none tracking-[0.1em] text-mist-300">v{version || app.version || '1.2.0'}</span>
+              {#if updateAvailable}
+                <button
+                  class="inline-flex items-center gap-1 rounded-md border border-ok-400/25 bg-ok-400/10 px-1.5 py-[3px] text-[0.625rem] font-medium leading-none tracking-[0.04em] text-ok-400 transition-colors hover:bg-ok-400/15"
+                  onclick={() => {
+                    if (updateAvailable) external(updateAvailable.htmlUrl);
+                  }}
+                  title={updateAvailable?.name ?? ''}
+                >
+                  <Icon name="zap" size={10} />
+                  Update available · {updateAvailable.tag}
+                </button>
+              {/if}
               <Badge tone="ok">MIT</Badge>
             </div>
             <div class="mt-1 text-[0.7188rem] text-mist-500">
               FTP, FTPS and SFTP server manager for the desktop.
             </div>
             <div class="mt-1 font-mono text-[0.625rem] text-mist-600">com.mackeos.fransfer</div>
+            <div class="mt-2 flex flex-wrap items-center gap-3">
+              <button
+                class="text-[0.6562rem] text-mist-500 transition-colors hover:text-mist-200 disabled:opacity-50"
+                onclick={() => checkUpdate(true)}
+                disabled={updateChecking}
+              >
+                {updateChecking ? 'Checking…' : 'Check for updates'}
+              </button>
+              {#if updateError}
+                <span class="text-[0.625rem] text-danger-400">{updateError}</span>
+              {:else if updateAvailable}
+                <span class="text-[0.625rem] text-ok-400">
+                  New version available · released
+                  {new Date(updateAvailable.publishedAt).toLocaleDateString()}
+                </span>
+              {:else if updateCheckedAt}
+                <span class="text-[0.625rem] text-mist-600">
+                  Up to date · checked {new Date(updateCheckedAt).toLocaleTimeString()}
+                </span>
+              {/if}
+            </div>
           </div>
         </div>
 
@@ -520,6 +763,15 @@
     </section>
   </div>
 </div>
+
+<ConfirmDialog
+  open={importPath !== null}
+  title="Replace configuration?"
+  message={`This stops every running server and replaces servers, users and folder mappings with the selected backup${importPath ? ` (${importPath})` : ''}. This cannot be undone.`}
+  confirmLabel="Replace configuration"
+  onConfirm={confirmImport}
+  onClose={() => (importPath = null)}
+/>
 
 <Modal
   open={licensesOpen}

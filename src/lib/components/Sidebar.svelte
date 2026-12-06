@@ -118,7 +118,7 @@
       {/if}
     </div>
     {#if !collapsed}
-      <div class="font-display mt-1.5 text-[0.625rem] font-semibold tracking-wide text-mist-600">Fransfer {app.version || '1.1.0'}</div>
+      <div class="font-display mt-1.5 text-[0.625rem] font-semibold tracking-wide text-mist-600">Fransfer {app.version || '1.2.0'}</div>
     {/if}
   </div>
 </aside>

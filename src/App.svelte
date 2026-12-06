@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
   import Activity from './lib/pages/Activity.svelte';
+  import CommandPalette from './lib/components/CommandPalette.svelte';
   import Servers from './lib/pages/Servers.svelte';
   import ServerDetail from './lib/pages/ServerDetail.svelte';
   import Settings from './lib/pages/Settings.svelte';
@@ -12,19 +13,39 @@
   import Titlebar from './lib/components/Titlebar.svelte';
   import Toasts from './lib/components/Toasts.svelte';
 
+  function onKeydown(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (app.paletteOpen) app.closePalette();
+      else app.openPalette();
+    }
+  }
+
   onMount(() => {
     let unlisten: (() => void) | undefined;
+    let poll: ReturnType<typeof setInterval> | undefined;
     (async () => {
       await app.init();
       if (app.isTauri) {
         unlisten = await listen<Overview>('monitor://snapshot', (event) => {
           app.applyOverview(event.payload);
         });
+      } else {
+        // Browser preview has no monitor event; poll the mock overview so the
+        // throughput sparkline still moves.
+        poll = setInterval(() => {
+          app.refreshOverview().catch(() => {});
+        }, 1000);
       }
     })();
-    return () => unlisten?.();
+    return () => {
+      unlisten?.();
+      if (poll) clearInterval(poll);
+    };
   });
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 <div
   class="app-shell"
@@ -62,4 +83,5 @@
     </main>
   </div>
   <Toasts />
+  <CommandPalette open={app.paletteOpen} onClose={() => app.closePalette()} />
 </div>

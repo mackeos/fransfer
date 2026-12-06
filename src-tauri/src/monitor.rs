@@ -8,11 +8,34 @@ pub fn spawn(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut ticker = tokio::time::interval(Duration::from_secs(1));
         let mut last_signature = String::new();
+        let mut activity_initialized = false;
+        let mut last_activity_id: i64 = 0;
         loop {
             ticker.tick().await;
             let state = app.state::<AppState>();
             let snapshot = state.overview();
             let _ = app.emit("monitor://snapshot", snapshot);
+
+            // New activity rows drive desktop notifications. On the first tick
+            // only remember the newest id so startup does not replay history.
+            let events = state.metrics.activity(50);
+            if !activity_initialized {
+                last_activity_id = events.first().map(|event| event.id).unwrap_or(0);
+                activity_initialized = true;
+            } else {
+                let mut fresh: Vec<_> = events
+                    .iter()
+                    .filter(|event| event.id > last_activity_id)
+                    .cloned()
+                    .collect();
+                fresh.reverse();
+                for event in &fresh {
+                    crate::notify::maybe_notify(&app, event);
+                }
+                if let Some(newest) = events.first() {
+                    last_activity_id = newest.id;
+                }
+            }
 
             let signature = tray_signature(&app);
             if signature != last_signature {

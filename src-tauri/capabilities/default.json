@@ -19,6 +19,8 @@
     "core:event:allow-unlisten",
     "core:event:allow-emit",
     "dialog:allow-open",
+    "dialog:allow-save",
+    "notification:default",
     "opener:allow-open-url",
     "opener:allow-default-urls",
     "autostart:allow-enable",

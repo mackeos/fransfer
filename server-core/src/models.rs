@@ -189,6 +189,14 @@ pub struct AppSettings {
     pub accent: String,
     pub background: String,
     pub ui_scale: u32,
+    #[serde(default)]
+    pub notify_server_events: bool,
+    #[serde(default)]
+    pub notify_signins: bool,
+    #[serde(default)]
+    pub notify_failures: bool,
+    #[serde(default)]
+    pub notify_transfers: bool,
 }
 
 pub const BACKGROUNDS: [&str; 5] = ["graphite", "charcoal", "obsidian", "midnight", "plum"];
@@ -206,6 +214,10 @@ impl Default for AppSettings {
             accent: "#a78bfa".to_string(),
             background: "graphite".to_string(),
             ui_scale: 100,
+            notify_server_events: false,
+            notify_signins: false,
+            notify_failures: false,
+            notify_transfers: false,
         }
     }
 }

@@ -21,8 +21,18 @@ user service on Linux, or as a background process on Windows.
   filesystem isolation and symlink escape prevention.
 - **Security first**: Argon2id password hashes, self-signed TLS certificates, Ed25519 SSH host
   keys, IP allowlists, connection limits, no active mode, SFTP-only SSH subsystem.
-- **Live monitoring**: active connections, traffic counters, transfer history, activity log and
-  per-server status.
+- **Live monitoring**: active connections, traffic counters, per-second throughput sparklines,
+  transfer history, searchable activity log and per-server status.
+- **Fast control**: a Ctrl+K command palette for jumping to servers, starting and stopping
+  listeners, restarting, and opening settings without leaving the keyboard.
+- **Desktop notifications**: opt-in alerts for server lifecycle events, successful sign-ins,
+  failed sign-ins and transfer failures.
+- **Portable configuration**: export and import a JSON backup of servers, users and folder
+  mappings, with password hashes included for a complete restore.
+- **Log export**: search the activity stream, filter by level and export CSV from Activity or a
+  server's Logs tab.
+- **Update checker**: the About panel checks GitHub Releases and deep-links to the latest
+  release when a newer version is published.
 - **Background operation**: close to tray, minimize to tray, launch at login, start servers on
   launch, and a systemd user service that keeps servers running without the window.
 - **Zen-inspired interface**: dark-first, frameless window with custom controls, translucent

@@ -1,21 +1,28 @@
 <script lang="ts">
-  import { api } from '../api';
+  import { save } from '@tauri-apps/plugin-dialog';
+  import { api, isTauri } from '../api';
   import { formatBytes, formatClock, formatDuration, protocolLabel, timeAgo } from '../format';
   import { app } from '../store.svelte';
+  import { filterActivity, type LevelFilter } from '../logs';
   import { toasts } from '../toast.svelte';
   import type { ActivityEvent, ConnectionInfo, LogLevel, TransferRecord } from '../types';
   import Badge from '../components/Badge.svelte';
   import Button from '../components/Button.svelte';
   import Icon from '../components/Icon.svelte';
   import PageHeader from '../components/PageHeader.svelte';
+  import LogToolbar from '../components/LogToolbar.svelte';
+  import ThroughputPanel from '../components/ThroughputPanel.svelte';
 
   let { serverId = null }: { serverId?: string | null } = $props();
 
   let activity = $state<ActivityEvent[]>([]);
   let transfers = $state<TransferRecord[]>([]);
   let connections = $state<ConnectionInfo[]>([]);
+  let query = $state('');
+  let level = $state<LevelFilter>('all');
 
   const filteredServer = $derived(app.server(serverId));
+  const filteredActivity = $derived(filterActivity(activity, query, level));
   const totals = $derived(
     app.overview?.totals ?? { bytesIn: 0, bytesOut: 0, activeConnections: 0, transfers: 0 },
   );
@@ -31,6 +38,31 @@
       await api.clearActivity(serverId);
       activity = [];
       toasts.success('Activity cleared');
+    } catch (error) {
+      toasts.error(String(error).replace(/^Error:\s*/, ''));
+    }
+  }
+
+  function fileStamp(): string {
+    const now = new Date();
+    return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
+      now.getDate(),
+    ).padStart(2, '0')}`;
+  }
+
+  async function exportLogs() {
+    if (!isTauri) {
+      toasts.info('Log export is available in the desktop app.');
+      return;
+    }
+    try {
+      const path = await save({
+        defaultPath: `fransfer-activity-${fileStamp()}.csv`,
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+      });
+      if (!path) return;
+      const count = await api.exportActivity(serverId, path);
+      toasts.success(`Exported ${count} events`);
     } catch (error) {
       toasts.error(String(error).replace(/^Error:\s*/, ''));
     }
@@ -115,6 +147,23 @@
     </div>
   </div>
 
+  <ThroughputPanel
+    class="mt-4"
+    serverId={serverId}
+    subtitle={filteredServer
+      ? `Uploads and downloads through ${filteredServer.name}, sampled every second.`
+      : 'Uploads and downloads across every server, sampled every second.'}
+  />
+
+  <LogToolbar
+    class="mt-4"
+    bind:query
+    bind:level
+    count={filteredActivity.length}
+    total={activity.length}
+    onExport={exportLogs}
+  />
+
   <div class="mt-4 grid grid-cols-12 gap-4">
     <section class="col-span-12 overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.02] lg:col-span-7">
       <header class="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
@@ -179,7 +228,7 @@
         </button>
       </header>
       <div class="max-h-[368px] divide-y divide-white/[0.04] overflow-y-auto">
-        {#each activity as event (event.id)}
+        {#each filteredActivity as event (event.id)}
           <div class="flex items-start gap-2.5 px-5 py-3">
             <span class="mt-1.5 h-1.5 w-1.5 flex-none rounded-full {levelColor(event.level)}"></span>
             <div class="min-w-0 flex-1">
@@ -194,7 +243,7 @@
           </div>
         {:else}
           <div class="px-5 py-10 text-center text-[0.7188rem] text-mist-600">
-            No events recorded yet.
+            {activity.length === 0 ? 'No events recorded yet.' : 'No events match these filters.'}
           </div>
         {/each}
       </div>

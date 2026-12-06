@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { api } from '../api';
+  import { save } from '@tauri-apps/plugin-dialog';
+  import { api, isTauri } from '../api';
   import {
     endpoint,
     formatBytes,
@@ -13,6 +14,7 @@
     timeAgo,
   } from '../format';
   import { app } from '../store.svelte';
+  import { filterActivity, type LevelFilter } from '../logs';
   import { toasts } from '../toast.svelte';
   import type { ActivityEvent, FolderMapping, LogLevel, ServerView, UserView } from '../types';
   import Badge from '../components/Badge.svelte';
@@ -26,6 +28,8 @@
   import Select from '../components/Select.svelte';
   import ServerForm from '../components/ServerForm.svelte';
   import StatusDot from '../components/StatusDot.svelte';
+  import LogToolbar from '../components/LogToolbar.svelte';
+  import ThroughputPanel from '../components/ThroughputPanel.svelte';
   import Toggle from '../components/Toggle.svelte';
   import UserForm from '../components/UserForm.svelte';
 
@@ -48,8 +52,11 @@
   let selectedUser = $state('');
   let overviewActivity = $state<ActivityEvent[]>([]);
   let logs = $state<ActivityEvent[]>([]);
+  let logQuery = $state('');
+  let logLevel = $state<LevelFilter>('all');
 
   const server = $derived(app.server(serverId));
+  const filteredLogs = $derived(filterActivity(logs, logQuery, logLevel));
   const assignedUsers = $derived(
     app.users.filter((user) => user.serverIds.includes(serverId)),
   );
@@ -219,6 +226,34 @@
       toasts.error(String(error).replace(/^Error:\s*/, ''));
     } finally {
       removingFolder = null;
+    }
+  }
+
+  function fileStamp(): string {
+    const now = new Date();
+    return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
+      now.getDate(),
+    ).padStart(2, '0')}`;
+  }
+
+  async function exportServerLogs() {
+    if (!isTauri) {
+      toasts.info('Log export is available in the desktop app.');
+      return;
+    }
+    try {
+      const path = await save({
+        defaultPath: `fransfer-${server?.name ?? 'server'}-${fileStamp()}.csv`.replace(
+          /\s+/g,
+          '-',
+        ),
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+      });
+      if (!path) return;
+      const count = await api.exportActivity(serverId, path);
+      toasts.success(`Exported ${count} events`);
+    } catch (error) {
+      toasts.error(String(error).replace(/^Error:\s*/, ''));
     }
   }
 
@@ -435,6 +470,12 @@
               </div>
             </div>
           </div>
+
+          <ThroughputPanel
+            class="mt-5"
+            {serverId}
+            subtitle={`Uploads and downloads through ${server.name}, sampled every second.`}
+          />
 
           <div class="mt-5 grid grid-cols-12 gap-4">
             <div class="col-span-12 rounded-2xl border border-white/[0.06] bg-white/[0.02] lg:col-span-7">
@@ -835,6 +876,15 @@
             </Button>
           </div>
 
+          <LogToolbar
+            class="mt-4"
+            bind:query={logQuery}
+            bind:level={logLevel}
+            count={filteredLogs.length}
+            total={logs.length}
+            onExport={exportServerLogs}
+          />
+
           {#if logs.length === 0}
             <div class="mt-4 rounded-2xl border border-white/[0.05] bg-white/[0.015]">
               <EmptyState
@@ -846,7 +896,7 @@
           {:else}
             <div class="mt-4 max-h-[540px] overflow-y-auto rounded-2xl border border-white/[0.06] bg-black/20">
               <div class="divide-y divide-white/[0.04]">
-                {#each logs as event (event.id)}
+                {#each filteredLogs as event (event.id)}
                   <div class="flex items-start gap-3 px-4 py-3">
                     <span class="mt-1.5 flex-none font-mono text-[0.625rem] text-mist-600 tabular">
                       {formatDateTime(event.createdAt)}
@@ -855,6 +905,10 @@
                     <p class="min-w-0 flex-1 text-[0.7188rem] leading-relaxed text-mist-300">
                       {event.message}
                     </p>
+                  </div>
+                {:else}
+                  <div class="px-4 py-10 text-center text-[0.7188rem] text-mist-600">
+                    No events match these filters.
                   </div>
                 {/each}
               </div>

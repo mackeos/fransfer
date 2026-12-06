@@ -150,6 +150,10 @@ let settings: AppSettings = {
   accent: '#a78bfa',
   background: 'graphite',
   uiScale: 100,
+  notifyServerEvents: false,
+  notifySignins: false,
+  notifyFailures: false,
+  notifyTransfers: false,
 };
 
 let activity: ActivityEvent[] = [
@@ -205,7 +209,18 @@ const connections: ConnectionInfo[] = [
   },
 ];
 
+function simulateTraffic(): void {
+  for (const server of servers) {
+    if (server.state !== 'running') continue;
+    const active = Math.random() > 0.22;
+    server.bytesIn += active ? Math.round(160_000 + Math.random() * 820_000) : 0;
+    server.bytesOut += active ? Math.round(420_000 + Math.random() * 1_900_000) : 0;
+    server.uptimeSecs = (server.uptimeSecs ?? 0) + 1;
+  }
+}
+
 function overview(): Overview {
+  simulateTraffic();
   return {
     servers: servers.map((server) => ({
       id: server.id,
@@ -435,7 +450,20 @@ export async function mockCall<T>(
     case 'get_data_dir':
       return '/home/z/.local/share/fransfer' as T;
     case 'get_version':
-      return '1.1.2' as T;
+      return '1.2.0' as T;
+    case 'send_test_notification':
+      return undefined as T;
+    case 'export_config':
+      return (servers.length + users.length + folders.length) as T;
+    case 'import_config':
+      return { servers: 3, users: 2, folders: 3 } as T;
+    case 'export_activity': {
+      const serverId = args?.serverId as string | null | undefined;
+      return (serverId
+        ? activity.filter((item) => item.serverId === serverId)
+        : activity
+      ).length as T;
+    }
     case 'get_systemd_status':
       return 'enabled' as T;
     case 'install_systemd_service':

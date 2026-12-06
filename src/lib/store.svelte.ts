@@ -8,6 +8,7 @@ import type {
   ServerView,
   UserView,
 } from './types';
+import { throughput } from './throughput.svelte';
 import { toasts } from './toast.svelte';
 
 function mix(hex: string, target: string, amount: number): string {
@@ -37,6 +38,8 @@ class AppStore {
   loaded = $state(false);
   maximized = $state(false);
   version = $state('');
+  paletteOpen = $state(false);
+  newServerRequested = $state(false);
   readonly isTauri = isTauri;
 
   async init() {
@@ -82,11 +85,13 @@ class AppStore {
     const overview = await api.getOverview();
     this.overview = overview;
     this.mergeOverview(overview);
+    throughput.ingest(overview);
   }
 
   applyOverview(overview: Overview) {
     this.overview = overview;
     this.mergeOverview(overview);
+    throughput.ingest(overview);
   }
 
   private mergeOverview(overview: Overview) {
@@ -123,6 +128,14 @@ class AppStore {
 
   navigate(route: Route) {
     this.route = route;
+  }
+
+  openPalette() {
+    this.paletteOpen = true;
+  }
+
+  closePalette() {
+    this.paletteOpen = false;
   }
 
   applyAccent() {

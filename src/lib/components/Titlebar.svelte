@@ -35,6 +35,15 @@
     </span>
   </div>
   <div class="h-full flex-1" data-tauri-drag-region></div>
+  <button
+    class="mr-2 hidden items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2.5 py-1 text-[0.6562rem] text-mist-500 transition-colors hover:bg-white/[0.06] hover:text-mist-200 sm:flex"
+    onclick={() => app.openPalette()}
+    title="Command palette (Ctrl+K)"
+  >
+    <Icon name="search" size={12} />
+    <span>Search</span>
+    <kbd class="rounded border border-white/[0.08] px-1 py-px font-mono text-[0.5625rem] text-mist-600">Ctrl K</kbd>
+  </button>
   <div class="flex items-center gap-0.5 pr-1.5">
     <button class="window-btn" onclick={() => appWindow?.minimize()} title="Minimize">
       <Icon name="minus" size={14} />

@@ -634,6 +634,75 @@ impl ConfigStore {
         }
         Ok(())
     }
+
+    /// Replaces the whole configuration atomically. Used by the JSON backup
+    /// restore; the caller is responsible for stopping running servers first.
+    pub fn replace_all(
+        &self,
+        servers: &[ServerConfig],
+        users: &[UserConfig],
+        folders: &[FolderMapping],
+    ) -> CoreResult<()> {
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        tx.execute_batch("DELETE FROM folders; DELETE FROM users; DELETE FROM servers;")?;
+        for server in servers {
+            tx.execute(
+                "INSERT INTO servers (id, name, protocol, bind_address, port, passive_start, passive_end, \
+                 implicit_tls, tls_cert_path, tls_key_path, ssh_host_key_path, max_connections, \
+                 allowed_ips, auto_start, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
+                params![
+                    server.id,
+                    server.name,
+                    protocol_str(server.protocol),
+                    server.bind_address,
+                    server.port,
+                    server.passive_port_start,
+                    server.passive_port_end,
+                    server.implicit_tls as i64,
+                    server.tls_cert_path,
+                    server.tls_key_path,
+                    server.ssh_host_key_path,
+                    server.max_connections,
+                    serde_json::to_string(&server.allowed_ips).unwrap_or_else(|_| "[]".into()),
+                    server.auto_start as i64,
+                    server.created_at,
+                ],
+            )?;
+        }
+        for user in users {
+            tx.execute(
+                "INSERT INTO users (id, username, password_hash, ssh_public_keys, permissions, \
+                 enabled, server_ids, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+                params![
+                    user.id,
+                    user.username,
+                    user.password_hash,
+                    serde_json::to_string(&user.ssh_public_keys).unwrap_or_else(|_| "[]".into()),
+                    user.permissions,
+                    user.enabled as i64,
+                    serde_json::to_string(&user.server_ids).unwrap_or_else(|_| "[]".into()),
+                    user.created_at,
+                ],
+            )?;
+        }
+        for folder in folders {
+            tx.execute(
+                "INSERT INTO folders (id, user_id, virtual_path, physical_path, permissions, created_at) \
+                 VALUES (?1,?2,?3,?4,?5,?6)",
+                params![
+                    folder.id,
+                    folder.user_id,
+                    folder.virtual_path,
+                    folder.physical_path,
+                    folder.permissions,
+                    folder.created_at,
+                ],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
 }
 
 fn row_to_server(row: &Row<'_>) -> rusqlite::Result<ServerConfig> {

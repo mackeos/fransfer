@@ -1,10 +1,11 @@
+use std::collections::HashSet;
 use std::path::Path;
 
 use fransfer_core::auth;
 use fransfer_core::models::*;
 use fransfer_core::tls;
 use fransfer_core::ServerManager;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use crate::state::AppState;
@@ -474,6 +475,154 @@ pub fn save_settings(
     Ok(settings)
 }
 
+// --------------------------------------------------------------- backup
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BackupUser {
+    id: String,
+    username: String,
+    password_hash: Option<String>,
+    #[serde(default)]
+    ssh_public_keys: Vec<String>,
+    permissions: u32,
+    enabled: bool,
+    #[serde(default)]
+    server_ids: Vec<String>,
+    created_at: i64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Backup {
+    format: String,
+    version: u32,
+    exported_at: i64,
+    app_version: String,
+    #[serde(default)]
+    servers: Vec<ServerConfig>,
+    #[serde(default)]
+    users: Vec<BackupUser>,
+    #[serde(default)]
+    folders: Vec<FolderMapping>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportSummary {
+    servers: usize,
+    users: usize,
+    folders: usize,
+}
+
+#[tauri::command]
+pub fn export_config(state: State<'_, AppState>, path: String) -> Result<usize, String> {
+    let servers = state.store.list_servers().map_err(err)?;
+    let users = state.store.list_users().map_err(err)?;
+    let folders = state.store.list_folders().map_err(err)?;
+    let backup = Backup {
+        format: "fransfer-backup".to_string(),
+        version: 1,
+        exported_at: now_ms(),
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        servers,
+        users: users
+            .into_iter()
+            .map(|user| BackupUser {
+                id: user.id,
+                username: user.username,
+                password_hash: user.password_hash,
+                ssh_public_keys: user.ssh_public_keys,
+                permissions: user.permissions,
+                enabled: user.enabled,
+                server_ids: user.server_ids,
+                created_at: user.created_at,
+            })
+            .collect(),
+        folders,
+    };
+    let json = serde_json::to_string_pretty(&backup).map_err(|err| format!("backup: {err}"))?;
+    std::fs::write(&path, json).map_err(|err| format!("cannot write {}: {err}", path))?;
+    Ok(backup.servers.len() + backup.users.len() + backup.folders.len())
+}
+
+#[tauri::command]
+pub async fn import_config(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<ImportSummary, String> {
+    let json = std::fs::read_to_string(&path).map_err(|err| format!("cannot read {}: {err}", path))?;
+    let backup: Backup =
+        serde_json::from_str(&json).map_err(|err| format!("invalid backup file: {err}"))?;
+    if backup.format != "fransfer-backup" {
+        return Err("this is not a Fransfer backup file".to_string());
+    }
+    if backup.version != 1 {
+        return Err(format!("unsupported backup version {}", backup.version));
+    }
+
+    let server_ids: HashSet<&str> = backup.servers.iter().map(|s| s.id.as_str()).collect();
+    if server_ids.len() != backup.servers.len() {
+        return Err("backup contains duplicate server IDs".to_string());
+    }
+    let user_ids: HashSet<&str> = backup.users.iter().map(|u| u.id.as_str()).collect();
+    if user_ids.len() != backup.users.len() {
+        return Err("backup contains duplicate user IDs".to_string());
+    }
+    for server in &backup.servers {
+        if server.id.trim().is_empty() || server.name.trim().is_empty() {
+            return Err("backup contains a server without an ID or name".to_string());
+        }
+    }
+    for user in &backup.users {
+        if user.id.trim().is_empty() || user.username.trim().is_empty() {
+            return Err("backup contains a user without an ID or username".to_string());
+        }
+        for server_id in &user.server_ids {
+            if !server_ids.contains(server_id.as_str()) {
+                return Err(format!(
+                    "user {} is assigned to unknown server {server_id}",
+                    user.username
+                ));
+            }
+        }
+    }
+    for folder in &backup.folders {
+        if !user_ids.contains(folder.user_id.as_str()) {
+            return Err(format!(
+                "folder {} belongs to unknown user {}",
+                folder.virtual_path, folder.user_id
+            ));
+        }
+    }
+
+    state.manager.stop_all().await;
+    let users: Vec<UserConfig> = backup
+        .users
+        .into_iter()
+        .map(|user| UserConfig {
+            id: user.id,
+            username: user.username,
+            password_hash: user.password_hash,
+            ssh_public_keys: user.ssh_public_keys,
+            permissions: user.permissions,
+            enabled: user.enabled,
+            server_ids: user.server_ids,
+            created_at: user.created_at,
+        })
+        .collect();
+    let summary = ImportSummary {
+        servers: backup.servers.len(),
+        users: users.len(),
+        folders: backup.folders.len(),
+    };
+    state
+        .store
+        .replace_all(&backup.servers, &users, &backup.folders)
+        .map_err(err)?;
+    Ok(summary)
+}
+
 // ------------------------------------------------------------- monitoring
 
 #[tauri::command]
@@ -554,6 +703,56 @@ pub fn remove_systemd_service() -> Result<String, String> {
 #[tauri::command]
 pub fn get_systemd_status() -> String {
     systemd::status()
+}
+
+// ----------------------------------------------------------------- export
+
+fn csv_field(value: &str) -> String {
+    if value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r') {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_string()
+    }
+}
+
+#[tauri::command]
+pub fn export_activity(
+    state: State<'_, AppState>,
+    server_id: Option<String>,
+    path: String,
+) -> Result<usize, String> {
+    let events = state
+        .store
+        .list_activity(server_id.as_deref(), 2000)
+        .map_err(err)?;
+    let mut out = String::from("id,timestamp,level,server,message\n");
+    for event in &events {
+        let timestamp = chrono::DateTime::from_timestamp_millis(event.created_at)
+            .map(|value| value.format("%Y-%m-%d %H:%M:%S").to_string())
+            .unwrap_or_else(|| event.created_at.to_string());
+        let level = match event.level {
+            LogLevel::Info => "info",
+            LogLevel::Warning => "warning",
+            LogLevel::Error => "error",
+        };
+        out.push_str(&format!(
+            "{},{},{},{},{}\n",
+            event.id,
+            timestamp,
+            level,
+            csv_field(event.server_name.as_deref().unwrap_or("")),
+            csv_field(&event.message),
+        ));
+    }
+    std::fs::write(&path, out).map_err(|err| format!("cannot write {}: {err}", path))?;
+    Ok(events.len())
+}
+
+// ---------------------------------------------------------- notifications
+
+#[tauri::command]
+pub fn send_test_notification(app: tauri::AppHandle) -> Result<(), String> {
+    crate::notify::send_test(&app).map_err(err)
 }
 
 // Keep the manager type referenced so the Tauri crate treats the core as a

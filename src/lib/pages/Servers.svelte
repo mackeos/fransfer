@@ -22,6 +22,13 @@
   let menuFor = $state<string | null>(null);
   let busy = $state<string | null>(null);
 
+  $effect(() => {
+    if (app.newServerRequested) {
+      app.newServerRequested = false;
+      creating = true;
+    }
+  });
+
   async function toggle(server: ServerView) {
     busy = server.id;
     try {

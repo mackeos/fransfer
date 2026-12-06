@@ -2,6 +2,7 @@ mod autostart;
 mod commands;
 mod hyprland;
 mod monitor;
+mod notify;
 mod state;
 mod systemd;
 mod tray;
@@ -46,6 +47,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -99,6 +101,10 @@ pub fn run() {
             commands::install_systemd_service,
             commands::remove_systemd_service,
             commands::get_systemd_status,
+            commands::export_activity,
+            commands::export_config,
+            commands::import_config,
+            commands::send_test_notification,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
